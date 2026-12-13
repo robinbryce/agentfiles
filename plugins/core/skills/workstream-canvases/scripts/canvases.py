@@ -7,6 +7,7 @@ Usage:
   canvases.py capabilities                     print the publish `capabilities` for the page
   canvases.py init --title T --workstream W --out DIR [--tracker URL] [--decisions URL]
                    [--brief URL] [--reminder TEXT] [--next-q N] [--next-y N] [--next-x N]
+                   [--prefix-decide P] [--prefix-do P] [--prefix-others P]
                                                write meta/horizon and a first log line, plus batch.json
   canvases.py check PATH...                    validate asks (files or store directories); exit 1 on errors
   canvases.py allocate --meta FILE --meta-version N --ask DRAFT --out DIR
@@ -332,11 +333,13 @@ def _validated(a, pre):
 
 def cmd_init(args):
     at = iso(now())
+    pre = {"decide": args.prefix_decide, "do": args.prefix_do, "others": args.prefix_others}
+    nexts = {"decide": args.next_q, "do": args.next_y, "others": args.next_x}
     links = {k: v for k, v in (("tracker", args.tracker), ("decisions", args.decisions), ("brief", args.brief)) if v}
     meta = {
         "title": args.title, "workstream": args.workstream, "asOf": at, "asOfBy": "init",
-        "links": links, "prefixes": dict(DEFAULT_PREFIXES),
-        "next": {"Q": args.next_q, "Y": args.next_y, "X": args.next_x},
+        "links": links, "prefixes": pre,
+        "next": {pre[l]: nexts[l] for l in LANES},
     }
     if args.reminder:
         meta["reminder"] = args.reminder
@@ -498,7 +501,10 @@ def main(argv=None):
     for k in ("tracker", "decisions", "brief", "reminder"):
         p.add_argument(f"--{k}")
     p.add_argument("--next-q", type=int, default=1); p.add_argument("--next-y", type=int, default=1)
-    p.add_argument("--next-x", type=int, default=1); writes(p)
+    p.add_argument("--next-x", type=int, default=1)
+    for lane in LANES:
+        p.add_argument(f"--prefix-{lane}", default=DEFAULT_PREFIXES[lane], help="id prefix for the lane (capital letters)")
+    writes(p)
     p = sub.add_parser("allocate")
     p.add_argument("--meta", required=True); p.add_argument("--meta-version", type=int)
     p.add_argument("--ask", required=True); writes(p)

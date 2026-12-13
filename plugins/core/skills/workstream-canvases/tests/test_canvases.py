@@ -172,6 +172,18 @@ class WriteTest(Base):
         self.assertNotEqual(r.returncode, 0)
         self.assertEqual((s / "asks" / "Q5.json").read_text(), before)
 
+    def test_init_takes_per_workstream_prefixes(self):
+        s = self.dir / "store"
+        r = self.run_cli("init", "--title", "T Horizon", "--workstream", "w", "--prefix-do", "T", "--prefix-others", "W", "--next-y", 4, "--store", s)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        meta = json.loads((s / "meta" / "horizon.json").read_text())
+        self.assertEqual(meta["next"], {"Q": 1, "T": 4, "W": 1})
+        y = {k: v for k, v in decision().items() if k not in ("id", "options", "recommendation")}
+        y.update(lane="do", question="Merge #1")
+        r = self.run_cli("allocate", "--meta", s / "meta" / "horizon.json", "--ask", self.write("y.json", y), "--store", s)
+        self.assertIn("id: T4", r.stdout)
+        self.assertEqual(self.run_cli("check", s).returncode, 0)
+
     def test_rule_and_close_accept_a_custom_prefix_without_meta(self):
         q = self.write("q.json", decision(id="D7"))
         r = self.run_cli("rule", "--ask", q, "--version", 1, "--text", "keep", "--option", "a", "--out", self.dir / "o")
