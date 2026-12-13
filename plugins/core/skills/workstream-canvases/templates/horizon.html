@@ -355,7 +355,7 @@ details.closed summary { cursor: pointer; font-weight: 600 }
 
   function logLine(id, text) {
     var at = new Date().toISOString();
-    var slug = at.replace(/[-:]/g, "").replace(/\..*$/, "").replace("T", "-") + "-" + id.toLowerCase() + "-page";
+    var slug = at.slice(0, 10) + "-" + at.slice(11, 13) + at.slice(14, 16) + at.slice(17, 19) + "-" + id.toLowerCase() + "-page";
     return state.db.collection("log").doc(slug).set({ at: at, id: id, text: text });
   }
 
