@@ -134,7 +134,10 @@ What the overlays decide:
 
 ## Verification
 
-- `python3 -m unittest discover -s plugins/core/skills/workstream-canvases/tests`. The validator rejects an ask that is missing a P4 field or a link, and rejects `answered` without ruling text.
+- `python3 -m unittest discover -s plugins/core/skills/workstream-canvases/tests`. The validator rejects:
+  - an ask that is missing a P4 field or a link;
+  - `answered` without ruling text;
+  - a timestamp in the future. Sessions take every time from the clock and never estimate one. In S0, two sessions independently wrote estimated times that were 20–30 minutes ahead.
 - The wif tests cover `ask` add, list and done, plus the dashboard counts.
 - decision-map `check` fails on a ruled decision that has no provenance.
 - Pilot measures, compared with the baseline above:
