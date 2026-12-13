@@ -202,6 +202,15 @@ class WriteTest(Base):
                 self.assertEqual(r.returncode, 1, r.stdout)
                 self.assertFalse((self.dir / name / "meta" / "horizon.json").exists())
 
+    def test_init_on_an_existing_store_leaves_its_meta_alone(self):
+        s = self.dir / "store"
+        self.assertEqual(self.run_cli("init", "--title", "T Horizon", "--workstream", "w", "--next-q", 5, "--tracker", "https://example.com/t", "--store", s).returncode, 0)
+        before = (s / "meta" / "horizon.json").read_text()
+        r = self.run_cli("init", "--title", "T Horizon", "--workstream", "w", "--store", s)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("already exists", r.stderr)
+        self.assertEqual((s / "meta" / "horizon.json").read_text(), before)
+
     def test_check_refuses_a_hand_edited_prefix_that_is_not_capitals(self):
         for name, v in (("lower case", "x"), ("digits first", "2Y"), ("empty", "")):
             with self.subTest(name):

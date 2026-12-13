@@ -295,11 +295,11 @@ class Out:
                 cur = load_doc(path)
                 cur.update(data)
                 data = cur
-            flags = os.O_WRONLY | os.O_CREAT | (os.O_EXCL if op == "set" and collection == "asks" else os.O_TRUNC)
+            flags = os.O_WRONLY | os.O_CREAT | (os.O_EXCL if op == "set" and collection in ("asks", "meta") else os.O_TRUNC)
             try:
                 fd = os.open(path, flags, 0o644)
             except FileExistsError:
-                die(f"{path} already exists: refusing to overwrite an ask (ids are taken once); meta.next is behind the store", 1)
+                die(f"{path} already exists: refusing to overwrite it: an ask's id is taken once (meta.next is behind the store), and init never replaces a live meta", 1)
             with os.fdopen(fd, "w") as f:
                 json.dump(data, f, indent=1, ensure_ascii=False)
             self.writes.append(path)
