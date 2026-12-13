@@ -130,6 +130,7 @@ The coordination session runs this on each tick, or at least once per working se
    ```
 
    Update what changed (`blockedBy`, `waitingSince`).
+   Flag stale items in the sweep's reply: any open item whose `updated` is more than 7 days old, and any ask of others waiting more than 7 days (`status` prints the oldest). Ask the person whether to keep, drop or re-raise each; do not close one without a `resolution`. An automated stale flag in `canvases.py` is deferred.
 3. **Record answered decisions.** Add each to the decision map under the same id, with Robin's `ruling.text` as its source (`core:decision-map`, "Updating an existing map"). Rebuild and republish the map once per sweep, not once per ruling. Then `close --state recorded --as <id>` each one.
 4. **Drop or supersede** only with a `resolution` that says why. A dropped decision that should be reconsidered later becomes a new ask with a new id.
 5. **Stamp the sweep.** Update `meta/horizon` with `asOf` from the clock and `asOfBy`. One log line per change comes with each command's batch.

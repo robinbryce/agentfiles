@@ -107,7 +107,7 @@ plugins/core/skills/workstream-canvases/
   references/data-format.md    horizon and tracker stores; the brief's sections
   references/chat-contract.md  P5
   references/profile-{default,justgames,personal,forestrie,home}.md
-  scripts/canvases.py          profile | init | check | index (stdlib only, like decision-map's build.py)
+  scripts/canvases.py          profile | capabilities | page | init | check | allocate | rule | close | footer (stdlib only, like decision-map's build.py; no `index`)
   templates/{horizon,tracker,brief}.html
   tests/
 ```
@@ -122,7 +122,7 @@ What the overlays decide:
 | Slice | What | Depends on |
 |---|---|---|
 | S0 | **Pilot (outside this repo).** A hand-built v0 horizon for a live justgames workstream, seeded from its open asks. Its sessions get the P1–P5 contract. Record what breaks. Ends after a week of use or when the workstream closes. | none |
-| S1 | **Horizon in core.** The skill skeleton, the horizon template and data format, the validator, overlays, the chat contract; the `new --horizon`, `ask`, `rule` and `sweep` verbs. | S0 findings |
+| S1 | **Horizon in core.** The skill skeleton, the horizon template and data format, the validator, overlays, the chat contract; the `new --horizon`, `ask`, `rule`, `sweep` and `status` verbs (`status` prints the chat head via `footer`; stale items are flagged by the sweep's prose step, not by the script). | S0 findings |
 | S2 | **wif `ask` pointers** (P10): CLI, dashboard counts, the `[wif]` line. | S1 |
 | S3 | **decision-map provenance.** Take answered asks as input; refuse a ruled decision that has no ruling provenance; rebuild in batches (P6). | S1 |
 | S4 | **Brief and tracker creation**, generalised from the hand-built instances. `new` creates all four canvases and their cross-links. | S1 |
