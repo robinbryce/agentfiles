@@ -193,6 +193,13 @@ class WriteTest(Base):
         self.assertIn("id: T4", r.stdout)
         self.assertEqual(self.run_cli("check", s).returncode, 0)
 
+    def test_init_refuses_prefixes_that_collide_or_are_not_capitals(self):
+        for name, flags in (("same prefix", ["--prefix-do", "Q"]), ("lower case", ["--prefix-others", "x"]), ("digits", ["--prefix-do", "Y2"])):
+            with self.subTest(name):
+                r = self.run_cli("init", "--title", "T Horizon", "--workstream", "w", *flags, "--store", self.dir / name)
+                self.assertEqual(r.returncode, 1, r.stdout)
+                self.assertFalse((self.dir / name / "meta" / "horizon.json").exists())
+
     def test_rule_and_close_accept_a_custom_prefix_without_meta(self):
         q = self.write("q.json", decision(id="D7"))
         r = self.run_cli("rule", "--ask", q, "--version", 1, "--text", "keep", "--option", "a", "--out", self.dir / "o")

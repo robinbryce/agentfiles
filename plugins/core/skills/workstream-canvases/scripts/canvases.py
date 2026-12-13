@@ -229,6 +229,8 @@ def check_meta(meta, at=None):
         errs.append("meta.title is missing")
     nxt = meta.get("next")
     pre = prefixes_of(meta)
+    if len(set(pre.values())) != len(LANES):
+        errs.append(f"meta.prefixes must differ per lane, got {pre}")
     if not isinstance(nxt, dict) or any(not isinstance(nxt.get(pre[l]), int) for l in LANES):
         errs.append(f"meta.next needs an integer for each prefix {sorted(pre.values())}")
     _ts_errors(meta, "asOf", limit, errs)
@@ -338,6 +340,9 @@ def cmd_init(args):
     at = iso(now())
     pre = {"decide": args.prefix_decide, "do": args.prefix_do, "others": args.prefix_others}
     nexts = {"decide": args.next_q, "do": args.next_y, "others": args.next_x}
+    bad = [f"--prefix-{l} {v!r} is not capital letters only" for l, v in pre.items() if not re.fullmatch(r"[A-Z]+", v)]
+    if bad:
+        die("\n  ".join(["meta is not valid:"] + bad), 1)
     links = {k: v for k, v in (("tracker", args.tracker), ("decisions", args.decisions), ("brief", args.brief)) if v}
     meta = {
         "title": args.title, "workstream": args.workstream, "asOf": at, "asOfBy": "init",
