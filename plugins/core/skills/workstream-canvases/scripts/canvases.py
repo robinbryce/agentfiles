@@ -228,6 +228,9 @@ def check_meta(meta, at=None):
     if not _nonempty(meta.get("title")):
         errs.append("meta.title is missing")
     nxt = meta.get("next")
+    for lane, v in (meta.get("prefixes") or {}).items():
+        if lane in LANES and not re.match(r"[A-Z]+", str(v)):
+            errs.append(f"meta.prefixes.{lane} must start with capital letters, got {v!r}")
     pre = prefixes_of(meta)
     if len(set(pre.values())) != len(LANES):
         errs.append(f"meta.prefixes must differ per lane, got {pre}")

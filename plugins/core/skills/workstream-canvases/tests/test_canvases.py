@@ -202,6 +202,15 @@ class WriteTest(Base):
                 self.assertEqual(r.returncode, 1, r.stdout)
                 self.assertFalse((self.dir / name / "meta" / "horizon.json").exists())
 
+    def test_check_refuses_a_hand_edited_prefix_that_is_not_capitals(self):
+        for name, v in (("lower case", "x"), ("digits first", "2Y"), ("empty", "")):
+            with self.subTest(name):
+                s = self.dir / name
+                self.write(f"{name}/meta/horizon.json", {"title": "T", "prefixes": {"decide": "Q", "do": "Y", "others": v}, "next": {"Q": 1, "Y": 1, "X": 1}})
+                r = self.run_cli("check", s)
+                self.assertEqual(r.returncode, 1, r.stdout)
+                self.assertIn("meta.prefixes.others", r.stdout)
+
     def test_store_rule_and_close_refuse_a_stale_copy(self):
         s = self.dir / "store"
         self.run_cli("init", "--title", "T Horizon", "--workstream", "w", "--next-q", 5, "--store", s)
