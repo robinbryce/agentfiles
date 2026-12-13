@@ -316,6 +316,10 @@ class Out:
 
 
 def _validated(a, pre):
+    if pre is None:
+        # No --meta: the ask's own id sets its lane's prefix, so a horizon with custom prefixes still validates.
+        m = ID_RE.match(a.get("id") or "")
+        pre = {l: m.group(1) for l in LANES} if m else None
     errs = check_ask(a, pre)
     if errs:
         die("the ask is not valid:\n  " + "\n  ".join(errs), 1)

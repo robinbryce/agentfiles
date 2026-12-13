@@ -154,6 +154,14 @@ class WriteTest(Base):
         r = self.run_cli("close", "--ask", q, "--version", 2, "--state", "recorded", "--resolution", "Recorded.", "--as", "Q12", "--out", self.dir / "o")
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_rule_and_close_accept_a_custom_prefix_without_meta(self):
+        q = self.write("q.json", decision(id="D7"))
+        r = self.run_cli("rule", "--ask", q, "--version", 1, "--text", "keep", "--option", "a", "--out", self.dir / "o")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        y = self.write("y.json", decision(id="T3", lane="do"))
+        r = self.run_cli("close", "--ask", y, "--version", 1, "--state", "dropped", "--resolution", "Not needed.", "--out", self.dir / "o2")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_local_store_end_to_end(self):
         s = self.dir / "store"
         self.assertEqual(self.run_cli("init", "--title", "T Horizon", "--workstream", "w", "--next-q", 5, "--store", s).returncode, 0)
