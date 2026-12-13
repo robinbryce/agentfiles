@@ -89,6 +89,10 @@ The horizon is a db-backed Artifact page. It holds no data in its source.
 - `meta/horizon`: workstream name, links to the brief, tracker and decision map, `asOf`, the id prefixes.
 - `log/<YYYY-MM-DD-HHMM-slug>`: one line per raise, ruling, record or drop.
 - Access rules: every collection is readable at `view`. Writes need `admin`; the owner holds it, and sessions write as the owner through `ArtifactData` with `if_version` pinned. The page itself writes only an ask's `ruling` and its `answered` state.
+- Deep links: an artifact link passes a plain `#name` through to the page, so `<horizon url>#<id>` opens and highlights one ask. Chat replies use this as the ask's link.
+- `meta/horizon.next` holds the next free id per lane. A raiser takes one and bumps it in the same batch, pinned with `if_version`, so two sessions cannot take the same id.
+
+S0 started on 2026-12-13 with the lane prefixes `Q` (shared with the decision map), `Y` (the person's actions) and `X` (asks of others). It was seeded with 14 asks from the coordination and delivery sessions' latest replies, and each session received the contract in P1–P6.
 
 ### Skill layout
 
