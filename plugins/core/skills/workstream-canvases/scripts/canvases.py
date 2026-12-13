@@ -388,8 +388,18 @@ def cmd_allocate(args):
     print(f"id: {aid}")
 
 
-def cmd_rule(args):
+def _live_ask(args):
+    """The ask to change; in store mode it must be the store's own file, not a possibly stale copy."""
     a = load_doc(args.ask)
+    if args.store:
+        live = os.path.join(args.store, "asks", f"{a.get('id')}.json")
+        if not os.path.exists(live) or not os.path.samefile(args.ask, live):
+            die(f"in store mode --ask must be the store's own {live}, not a copy", 2)
+    return a
+
+
+def cmd_rule(args):
+    a = _live_ask(args)
     if a.get("state") != "open":
         die(f"{a.get('id')} is {a.get('state')}, not open; reopen it on the page first if the answer changed", 1)
     keys = [o.get("key") for o in a.get("options") or [] if isinstance(o, dict)]
@@ -406,7 +416,7 @@ def cmd_rule(args):
 
 
 def cmd_close(args):
-    a = load_doc(args.ask)
+    a = _live_ask(args)
     if a.get("state") not in ("open", "answered"):
         die(f"{a.get('id')} is {a.get('state')}, not open or answered; a closed item is not closed again", 1)
     at = iso(now())

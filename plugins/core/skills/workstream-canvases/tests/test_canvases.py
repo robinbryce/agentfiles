@@ -200,6 +200,23 @@ class WriteTest(Base):
                 self.assertEqual(r.returncode, 1, r.stdout)
                 self.assertFalse((self.dir / name / "meta" / "horizon.json").exists())
 
+    def test_store_rule_and_close_refuse_a_stale_copy(self):
+        s = self.dir / "store"
+        self.run_cli("init", "--title", "T Horizon", "--workstream", "w", "--next-q", 5, "--store", s)
+        draft = decision()
+        del draft["id"]
+        self.run_cli("allocate", "--meta", s / "meta" / "horizon.json", "--ask", self.write("d.json", draft), "--store", s)
+        live = s / "asks" / "Q5.json"
+        stale = self.dir / "stale.json"
+        stale.write_text(live.read_text())
+        self.assertEqual(self.run_cli("rule", "--ask", live, "--text", "keep", "--option", "a", "--store", s).returncode, 0)
+        before = live.read_text()
+        r = self.run_cli("rule", "--ask", stale, "--text", "drop", "--option", "b", "--store", s)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        r = self.run_cli("close", "--ask", stale, "--state", "dropped", "--resolution", "Not needed.", "--store", s)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertEqual(live.read_text(), before)
+
     def test_rule_and_close_accept_a_custom_prefix_without_meta(self):
         q = self.write("q.json", decision(id="D7"))
         r = self.run_cli("rule", "--ask", q, "--version", 1, "--text", "keep", "--option", "a", "--out", self.dir / "o")
