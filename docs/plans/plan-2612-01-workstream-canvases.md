@@ -87,7 +87,7 @@ The horizon is a db-backed Artifact page. It holds no data in its source.
 - `asks/<id>`: the P4 fields plus `state`, `ruling`, `recordedAs`, `updated`.
   - Lanes: `decide` (decisions for the person), `do` (the person's own actions, such as merge, approve or run a ceremony), `others` (asks of other people, with what each unblocks).
 - `meta/horizon`: workstream name, links to the brief, tracker and decision map, `asOf`, the id prefixes.
-- `log/<YYYY-MM-DD-HHMMSS-id>`: one line per raise, ruling, record or drop; the seconds keep ids sorted by time and unique, and the page's own lines add a `-page` suffix.
+- `log/<YYYY-MM-DD-HHMMSS-id-event>`: one line per raise, ruling, record or drop; the seconds keep ids sorted by time, the event (`raise`, `rule`, `recorded`, `dropped`, `superseded`) keeps events on one item in the same second apart, and the page's own lines end in `-page`.
 - Access rules: every collection is readable at `view`. Writes need `admin`; the owner holds it, and sessions write as the owner through `ArtifactData` with `if_version` pinned. The page itself writes only an ask's `ruling` and its `answered` state.
 - Deep links: an artifact link passes a plain `#name` through to the page, so `<horizon url>#<id>` opens and highlights one ask. Chat replies use this as the ask's link.
 - `meta/horizon.next` holds the next free id per lane. A raiser takes one and bumps it in the same batch, pinned with `if_version`, so two sessions cannot take the same id.

@@ -310,9 +310,9 @@ class Out:
             w["if_version"] = int(if_version)
         self.writes.append(w)
 
-    def log(self, at, aid, text):
-        """One log line; its id sorts by time: 2026-12-13-111602-q68."""
-        tag = re.sub(r"[^a-z0-9]+", "-", aid.lower()).strip("-") or "all"
+    def log(self, at, aid, verb, text):
+        """One log line; its id sorts by time and names the event: 2026-12-13-111602-q68-raise."""
+        tag = re.sub(r"[^a-z0-9]+", "-", f"{aid}-{verb}".lower()).strip("-")
         self.put("set", "log", f"{at[:10]}-{at[11:13]}{at[14:16]}{at[17:19]}-{tag}", {"at": at, "id": aid, "text": text})
 
     def finish(self):
@@ -356,7 +356,7 @@ def cmd_init(args):
         die("\n  ".join(["meta is not valid:"] + errs), 1)
     out = Out(args.out, args.store)
     out.put("set", "meta", "horizon", meta)
-    out.log(at, "*", f"Horizon created for {args.workstream}.")
+    out.log(at, "*", "init", f"Horizon created for {args.workstream}.")
     out.finish()
 
 
@@ -383,7 +383,7 @@ def cmd_allocate(args):
     out = Out(args.out, args.store)
     out.put("set", "asks", aid, a)
     out.put("update", "meta", "horizon", {"next": nxt}, args.meta_version)
-    out.log(at, aid, f"Raised by {a['raisedBy']['stream']}: {a['question']}")
+    out.log(at, aid, "raise", f"Raised by {a['raisedBy']['stream']}: {a['question']}")
     out.finish()
     print(f"id: {aid}")
 
@@ -411,7 +411,7 @@ def cmd_rule(args):
     _validated(dict(a, **upd), None if not args.meta else prefixes_of(load_doc(args.meta)))
     out = Out(args.out, args.store)
     out.put("update", "asks", a["id"], upd, args.version)
-    out.log(at, a["id"], f"Answered via {args.via} by {args.by}: {args.text}")
+    out.log(at, a["id"], "rule", f"Answered via {args.via} by {args.by}: {args.text}")
     out.finish()
 
 
@@ -428,7 +428,7 @@ def cmd_close(args):
     _validated(dict(a, **upd), None if not args.meta else prefixes_of(load_doc(args.meta)))
     out = Out(args.out, args.store)
     out.put("update", "asks", a["id"], upd, args.version)
-    out.log(at, a["id"], f"{args.state.capitalize()}: {args.resolution}")
+    out.log(at, a["id"], args.state, f"{args.state.capitalize()}: {args.resolution}")
     out.finish()
 
 

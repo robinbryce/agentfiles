@@ -219,6 +219,20 @@ class WriteTest(Base):
         self.assertEqual(r.returncode, 2, r.stdout)
         self.assertEqual(live.read_text(), before)
 
+    def test_events_on_one_item_in_one_second_each_keep_a_log_line(self):
+        s = self.dir / "store"
+        self.run_cli("init", "--title", "T Horizon", "--workstream", "w", "--next-q", 5, "--store", s)
+        draft = decision()
+        del draft["id"]
+        self.run_cli("allocate", "--meta", s / "meta" / "horizon.json", "--ask", self.write("d.json", draft), "--store", s)
+        live = s / "asks" / "Q5.json"
+        self.run_cli("rule", "--ask", live, "--text", "keep", "--option", "a", "--store", s)
+        r = self.run_cli("close", "--ask", live, "--state", "recorded", "--as", "Q5", "--resolution", "Recorded.", "--store", s)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        lines = [json.loads(p.read_text())["text"] for p in sorted((s / "log").iterdir()) if "-q5-" in p.name]
+        self.assertEqual(len(lines), 3, lines)
+        self.assertTrue(any(t.startswith("Raised") for t in lines) and any(t.startswith("Answered") for t in lines) and any(t.startswith("Recorded") for t in lines))
+
     def test_rule_and_close_accept_a_custom_prefix_without_meta(self):
         q = self.write("q.json", decision(id="D7"))
         r = self.run_cli("rule", "--ask", q, "--version", 1, "--text", "keep", "--option", "a", "--out", self.dir / "o")

@@ -10,7 +10,7 @@ layout as files. `scripts/canvases.py check` enforces what this page calls requi
 |---|---|
 | `asks/<id>` | One document per item waiting on a person. |
 | `meta/horizon` | The workstream's name, links to its other canvases, id prefixes, the next free id per prefix, the last sweep time, and an optional reminder line. |
-| `log/<YYYY-MM-DD-HHMMSS-id>` | One line per raise, ruling, close or correction. |
+| `log/<YYYY-MM-DD-HHMMSS-id-event>` | One line per raise, ruling, close or correction. The event (`raise`, `rule`, `recorded`, `dropped`, `superseded`) keeps several events on one item in the same second apart; the page's own lines end in `-page`. |
 
 A local store holds `asks/<id>.json`, `meta/horizon.json` and `log/<id>.json`. That is the layout an
 `ArtifactData` read with `out_dir` saves, so `check` and `footer` read either.
