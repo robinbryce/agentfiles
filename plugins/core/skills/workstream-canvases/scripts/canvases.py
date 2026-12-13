@@ -402,6 +402,8 @@ def cmd_rule(args):
 
 def cmd_close(args):
     a = load_doc(args.ask)
+    if a.get("state") not in ("open", "answered"):
+        die(f"{a.get('id')} is {a.get('state')}, not open or answered; a closed item is not closed again", 1)
     at = iso(now())
     upd = {"state": args.state, "resolution": args.resolution, "updated": at}
     if args.as_id:

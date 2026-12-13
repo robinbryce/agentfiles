@@ -155,6 +155,14 @@ class WriteTest(Base):
         r = self.run_cli("close", "--ask", q, "--version", 2, "--state", "recorded", "--resolution", "Recorded.", "--as", "Q12", "--out", self.dir / "o")
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_close_refuses_an_item_already_closed(self):
+        for state, extra in (("recorded", {"recordedAs": "Q12"}), ("dropped", {}), ("superseded", {"supersededBy": "Q13"})):
+            with self.subTest(state):
+                q = self.write(f"{state}.json", decision(state=state, ruling=RULING, resolution="Done.", **extra))
+                r = self.run_cli("close", "--ask", q, "--version", 2, "--state", "dropped", "--resolution", "Again.", "--out", self.dir / "o")
+                self.assertEqual(r.returncode, 1, r.stderr)
+                self.assertFalse((self.dir / "o" / "batch.json").exists())
+
     def test_store_allocate_never_overwrites_an_existing_ask(self):
         s = self.dir / "store"
         self.run_cli("init", "--title", "T Horizon", "--workstream", "w", "--next-q", 5, "--store", s)
