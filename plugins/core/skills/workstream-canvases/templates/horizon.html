@@ -342,7 +342,8 @@ details.closed summary { cursor: pointer; font-weight: 600 }
 
   var lastHash = null;
   function focusHash(force) {
-    var h = decodeURIComponent((location.hash || "").slice(1));
+    var h;
+    try { h = decodeURIComponent((location.hash || "").slice(1)); } catch (e) { return; }
     if (!h || (!force && h === lastHash)) return;
     var t = document.getElementById(h);
     if (!t || !t.classList.contains("strip")) return;
