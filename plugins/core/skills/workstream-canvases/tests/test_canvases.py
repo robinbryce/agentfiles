@@ -154,6 +154,24 @@ class WriteTest(Base):
         r = self.run_cli("close", "--ask", q, "--version", 2, "--state", "recorded", "--resolution", "Recorded.", "--as", "Q12", "--out", self.dir / "o")
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_store_allocate_never_overwrites_an_existing_ask(self):
+        s = self.dir / "store"
+        self.run_cli("init", "--title", "T Horizon", "--workstream", "w", "--next-q", 5, "--store", s)
+        draft = decision()
+        del draft["id"]
+        d = self.write("d.json", draft)
+        stale = self.dir / "stale.json"
+        stale.write_text((s / "meta" / "horizon.json").read_text())
+        self.assertEqual(self.run_cli("allocate", "--meta", s / "meta" / "horizon.json", "--ask", d, "--store", s).returncode, 0)
+        before = (s / "asks" / "Q5.json").read_text()
+        r = self.run_cli("allocate", "--meta", stale, "--ask", d, "--store", s)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        # next lagging behind an existing ask is refused too
+        (s / "meta" / "horizon.json").write_text(stale.read_text())
+        r = self.run_cli("allocate", "--meta", s / "meta" / "horizon.json", "--ask", d, "--store", s)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual((s / "asks" / "Q5.json").read_text(), before)
+
     def test_rule_and_close_accept_a_custom_prefix_without_meta(self):
         q = self.write("q.json", decision(id="D7"))
         r = self.run_cli("rule", "--ask", q, "--version", 1, "--text", "keep", "--option", "a", "--out", self.dir / "o")
