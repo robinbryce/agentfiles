@@ -68,7 +68,7 @@ Proposed defaults. Each stands until Robin rules on it:
 | P1 | **Ids from birth.** An ask takes the next id in the workstream's decision series when it is raised, and keeps that id through ruling into the decision map. Action items and asks of others use a per-workstream prefix, which the overlay checks against the tracker's step codes to avoid collisions. |
 | P2 | **The raiser writes.** The session that raises an ask writes its document, because it holds the context. There is one document per ask, so writers never contend. The coordination session owns the transitions to recorded, dropped and superseded, and runs the sweep. This replaces "coordination writes every canvas". |
 | P3 | **States.** `open → answered → recorded`, or `dropped` (with a reason) or `superseded` (by an id). `answered` requires the person's own words: `ruling.text`, `by`, `at` and `via` (page or chat). The page owner may reopen an `answered` item (`answered → open`): the ruling is cleared and the log line keeps its text. |
-| P4 | **Ask shape, enforced by the validator.** Every ask has: `question`; `context` (at most 4 lines, plain language, ids expanded); `blocks` (tracker step links) and `whyNow`; `options[]`, each with its `consequence`; `recommendation`; `links[]` (at least one, pointing at the full context); `raisedBy` (stream and session); `raisedAt`; `lane`; `owner`. An ask of others also has `waitingSince`. |
+| P4 | **Ask shape, per lane, enforced by the validator** (Robin, 2026-12-13, review hold 1.1 on PR #32). Every ask has `question`, `links[]` (at least one, pointing at the full context), `raisedBy` (stream and session), `raisedAt` and `lane`. A decision (`decide`) adds `context` (at most 4 lines, plain language, ids expanded), `blocks` or `whyNow`, at least two `options[]` each with its `consequence`, and a `recommendation` naming one. An action (`do`) adds `context`. An ask of others adds `who`, `unblocks` and `waitingSince`. `owner` is optional and defaults to the page owner. The full table is in the skill's `references/data-format.md`. |
 | P5 | **Chat contract.** No session puts an ask to a person in chat without a horizon id. A reply starts with what needs the person (id, one line and a link), then the status as a diff since the last turn, then references. The per-turn footer becomes one horizon line. |
 | P6 | **Sweep.** On each coordination tick, re-check open items against live state (PR approved or merged, step done) and flag stale ones. Move answered asks into the decision map in one batch, rebuilding it once per sweep rather than once per ruling. Drop an item only with a reason. |
 | P7 | **References rule.** In chat, an id that links to its horizon or tracker entry counts as expanded. This amends [rules/expand-abbreviated-references.md](../../rules/expand-abbreviated-references.md); it is Robin's rule to change. |
@@ -140,7 +140,7 @@ What the overlays decide:
 ## Verification
 
 - `python3 -m unittest discover -s plugins/core/skills/workstream-canvases/tests`. The validator rejects:
-  - an ask that is missing a P4 field or a link;
+  - an ask that is missing a field its lane needs under P4, a link, or whose context runs past four lines;
   - `answered` without ruling text;
   - a timestamp in the future. Sessions take every time from the clock and never estimate one. In S0, two sessions independently wrote estimated times that were 20–30 minutes ahead.
 - The wif tests cover `ask` add, list and done, plus the dashboard counts.

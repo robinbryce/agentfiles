@@ -80,6 +80,7 @@ class CheckTest(Base):
             ("closed without resolution", decision(lane="do", id="Y1", state="dropped"), "resolution"),
             ("superseded without id", decision(state="superseded", resolution="Replaced."), "supersededBy"),
             ("others without wait", {**decision(), "id": "X1", "lane": "others", "who": "John", "unblocks": "K3"}, "waitingSince"),
+            ("context over four lines", decision(context="a\nb\nc\nd\ne"), "four lines"),
             ("ruling option unknown", decision(state="answered", ruling=dict(RULING, text="c", option="c")), "not an option"),
         ]
         for name, a, needle in cases:

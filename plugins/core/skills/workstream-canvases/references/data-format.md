@@ -49,7 +49,7 @@ at `init` (`--next-q`).
 |---|---|---|---|
 | `id`, `lane`, `state` | all | yes | `state` is one of `open`, `answered`, `recorded`, `dropped`, `superseded`. |
 | `question` | all | yes | The question or action in one line, phrased as the person would scan it. |
-| `context` | decide, do | yes | At most four lines of plain language, with ids expanded: what this is and where it came from. |
+| `context` | decide, do | yes | At most four lines (the checker rejects more) of plain language, with ids expanded: what this is and where it came from. |
 | `blocks`, `whyNow` | decide | one of | What waits on it, and why it is being asked now. |
 | `options[]` | decide | at least 2 | `{key, label, consequence}`. Each consequence says what that choice changes. |
 | `recommendation` | decide | yes | `{key, why}`. The key names an option. |

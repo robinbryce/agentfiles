@@ -191,6 +191,9 @@ def check_ask(a, prefixes=None, at=None):
             if not _nonempty(a.get(f)):
                 errs.append(f"{f} is missing")
         _ts_errors(a, "waitingSince", limit, errs, required=True)
+    ctx = a.get("context")
+    if _nonempty(ctx) and len(ctx.strip().splitlines()) > 4:
+        errs.append("context runs past four lines: link the detail instead")
     ruling = a.get("ruling")
     if ruling not in (None, {}):
         if not isinstance(ruling, dict):
