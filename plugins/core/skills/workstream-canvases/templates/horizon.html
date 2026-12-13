@@ -354,9 +354,9 @@ details.closed summary { cursor: pointer; font-weight: 600 }
   }
   window.addEventListener("hashchange", function () { focusHash(true); });
 
-  function logLine(id, text) {
+  function logLine(id, event, text) {
     var at = new Date().toISOString();
-    var slug = at.slice(0, 10) + "-" + at.slice(11, 13) + at.slice(14, 16) + at.slice(17, 19) + "-" + id.toLowerCase() + "-page";
+    var slug = at.slice(0, 10) + "-" + at.slice(11, 13) + at.slice(14, 16) + at.slice(17, 19) + "-" + id.toLowerCase() + "-" + event + "-page";
     return state.db.collection("log").doc(slug).set({ at: at, id: id, text: text });
   }
 
@@ -385,7 +385,7 @@ details.closed summary { cursor: pointer; font-weight: 600 }
       return ref.update({ state: "answered", ruling: ruling, updated: ruling.at });
     }).then(function () {
       c.note.value = "";
-      return logLine(id, (a.lane === "decide" ? "Ruled on page: " : "Marked done on page: ") + text);
+      return logLine(id, "rule", (a.lane === "decide" ? "Ruled on page: " : "Marked done on page: ") + text);
     }).catch(function (e) {
       c.msg.textContent = (e && e.code === "not_granted") ? "Only the page owner can record this. Answer by id in a session instead." : ("Not saved: " + str(e && (e.message || e.code)) + ". Try again, or answer by id in a session.");
     }).then(function () { c.btn.disabled = false; });
@@ -398,7 +398,7 @@ details.closed summary { cursor: pointer; font-weight: 600 }
     expectState(id, "answered").then(function (ref) {
       return ref.update({ state: "open", ruling: null, updated: at });
     }).then(function () {
-      return logLine(id, "Reopened on page; cleared ruling: " + str(a.ruling && a.ruling.text));
+      return logLine(id, "reopen", "Reopened on page; cleared ruling: " + str(a.ruling && a.ruling.text));
     }).catch(function (e) {
       c.msg.textContent = "Not reopened: " + str(e && (e.message || e.code));
     }).then(function () { c.undo.disabled = false; });
