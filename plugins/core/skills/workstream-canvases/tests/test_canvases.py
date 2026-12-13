@@ -20,6 +20,9 @@ sys.path.insert(0, str(SKILL / "scripts"))
 import canvases  # noqa: E402
 
 
+RULING = {"text": "keep it", "by": "Robin", "via": "chat", "at": "2026-12-13T11:30:00Z"}
+
+
 def decision(**kw):
     a = {
         "id": "Q12", "lane": "decide", "state": "open", "question": "Keep the gate?",
@@ -65,17 +68,19 @@ class CheckTest(Base):
             ("no link", decision(links=[]), "links"),
             ("http link", decision(links=[{"url": "http://x"}]), "https://"),
             ("answered without words", decision(state="answered", ruling={"at": NOW}), "own words"),
+            ("ruling without by", decision(state="answered", ruling={k: v for k, v in RULING.items() if k != "by"}), "ruling.by"),
+            ("ruling via elsewhere", decision(state="answered", ruling=dict(RULING, via="foo")), "ruling.via"),
             ("future time", decision(raisedAt="2026-12-13T12:30:00Z"), "future"),
             ("estimated format", decision(raisedAt="13 Dec 11:45"), "ISO-8601"),
             ("wrong prefix", decision(id="Y3"), "prefix Q"),
             ("one option", decision(options=decision()["options"][:1]), "two options"),
             ("recommend unknown", decision(recommendation={"key": "z"}), "recommendation.key"),
-            ("recorded without id", decision(state="recorded", resolution="Ruled.", ruling={"text": "a", "at": NOW}), "recordedAs"),
+            ("recorded without id", decision(state="recorded", resolution="Ruled.", ruling=RULING), "recordedAs"),
             ("recorded without words", decision(state="recorded", resolution="Ruled.", recordedAs="Q12"), "own words"),
             ("closed without resolution", decision(lane="do", id="Y1", state="dropped"), "resolution"),
             ("superseded without id", decision(state="superseded", resolution="Replaced."), "supersededBy"),
             ("others without wait", {**decision(), "id": "X1", "lane": "others", "who": "John", "unblocks": "K3"}, "waitingSince"),
-            ("ruling option unknown", decision(state="answered", ruling={"text": "c", "option": "c", "at": NOW}), "not an option"),
+            ("ruling option unknown", decision(state="answered", ruling=dict(RULING, text="c", option="c")), "not an option"),
         ]
         for name, a, needle in cases:
             with self.subTest(name):
@@ -142,7 +147,7 @@ class WriteTest(Base):
         self.assertEqual(r.returncode, 1)
 
     def test_close_recorded_decision_needs_its_map_id(self):
-        q = self.write("q.json", decision(state="answered", ruling={"text": "keep", "at": NOW}))
+        q = self.write("q.json", decision(state="answered", ruling=RULING))
         r = self.run_cli("close", "--ask", q, "--version", 2, "--state", "recorded", "--resolution", "Recorded.", "--out", self.dir / "o")
         self.assertEqual(r.returncode, 1)
         self.assertIn("recordedAs", r.stderr)

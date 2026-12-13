@@ -197,6 +197,10 @@ def check_ask(a, prefixes=None, at=None):
         else:
             if not _nonempty(ruling.get("text")):
                 errs.append("ruling.text must hold the person's own words")
+            if not _nonempty(ruling.get("by")):
+                errs.append("ruling.by must name who gave the ruling")
+            if ruling.get("via") not in ("page", "chat"):
+                errs.append("ruling.via must be page or chat")
             _ts_errors(ruling, "at", limit, errs, required=True)
             if ruling.get("option") not in (None, "") and keys and ruling["option"] not in keys:
                 errs.append(f"ruling.option {ruling['option']!r} is not an option")
