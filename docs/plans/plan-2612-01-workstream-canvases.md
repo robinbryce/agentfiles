@@ -92,6 +92,11 @@ The horizon is a db-backed Artifact page. It holds no data in its source.
 - Deep links: an artifact link passes a plain `#name` through to the page, so `<horizon url>#<id>` opens and highlights one ask. Chat replies use this as the ask's link.
 - `meta/horizon.next` holds the next free id per lane. A raiser takes one and bumps it in the same batch, pinned with `if_version`, so two sessions cannot take the same id.
 
+S1 (2026-12-13) is [`core:workstream-canvases`](../../plugins/core/skills/workstream-canvases/SKILL.md). The S0 pilot settled two field rules:
+
+- every closed item carries `resolution` (what closed it, with evidence);
+- `recordedAs` is only a decision-map id. An action or an ask of others may close on evidence; a decision closes only from the person's words.
+
 S0 started on 2026-12-13 with the lane prefixes `Q` (shared with the decision map), `Y` (the person's actions) and `X` (asks of others). It was seeded with 14 asks from the coordination and delivery sessions' latest replies, and each session received the contract in P1–P6.
 
 ### Skill layout
