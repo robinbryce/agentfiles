@@ -360,6 +360,15 @@ details.closed summary { cursor: pointer; font-weight: 600 }
     return state.db.collection("log").doc(slug).set({ at: at, id: id, text: text });
   }
 
+  function expectState(id, want) {
+    var ref = state.db.doc("asks/" + id);
+    return ref.get().then(function (snap) {
+      var cur = snap && snap.exists !== false && snap.data ? snap.data() : null;
+      if (!cur || cur.state !== want) throw { message: "This item changed; reload the page" };
+      return ref;
+    });
+  }
+
   function submit(id) {
     var a = state.asks[id], c = cards[id]; if (!a || !c || !state.db) return;
     c.msg.textContent = "";
@@ -372,7 +381,9 @@ details.closed summary { cursor: pointer; font-weight: 600 }
     var text = a.lane === "decide" ? (note || optLabel) : ("Done" + (note ? ": " + note : ""));
     var ruling = { text: text, option: opt, at: new Date().toISOString(), via: "page", by: state.userId || "owner" };
     c.btn.disabled = true;
-    state.db.doc("asks/" + id).update({ state: "answered", ruling: ruling, updated: ruling.at }).then(function () {
+    expectState(id, "open").then(function (ref) {
+      return ref.update({ state: "answered", ruling: ruling, updated: ruling.at });
+    }).then(function () {
       c.note.value = "";
       return logLine(id, (a.lane === "decide" ? "Ruled on page: " : "Marked done on page: ") + text);
     }).catch(function (e) {
@@ -384,7 +395,9 @@ details.closed summary { cursor: pointer; font-weight: 600 }
     var a = state.asks[id], c = cards[id]; if (!a || !c || !state.db) return;
     c.msg.textContent = ""; c.undo.disabled = true;
     var at = new Date().toISOString();
-    state.db.doc("asks/" + id).update({ state: "open", ruling: null, updated: at }).then(function () {
+    expectState(id, "answered").then(function (ref) {
+      return ref.update({ state: "open", ruling: null, updated: at });
+    }).then(function () {
       return logLine(id, "Reopened on page; cleared ruling: " + str(a.ruling && a.ruling.text));
     }).catch(function (e) {
       c.msg.textContent = "Not reopened: " + str(e && (e.message || e.code));
