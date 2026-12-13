@@ -1,0 +1,441 @@
+<title>{{TITLE}}</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650;750&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* horizon template v1 (core:workstream-canvases). Layout: a strip board. Summary first, then one lane per kind of wait; each ask is a strip with its id on the left edge. */
+:root {
+  --bg: #f4f6f9; --surface: #ffffff; --ink: #16202c; --muted: #5a6676; --line: #dbe1e8;
+  --accent: #1d5bbf; --decide: #a85f00; --do: #1d5bbf; --others: #6150b0;
+  --ok: #18794e; --warn: #b42318; --chip: #eef2f7;
+  --f-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1319; --surface: #151c24; --ink: #e5eaf0; --muted: #97a2b0; --line: #26313d;
+  --accent: #74a6ff; --decide: #f0a43a; --do: #74a6ff; --others: #ab9cf2;
+  --ok: #4cc38a; --warn: #ff7b6b; --chip: #1d2631; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1319; --surface: #151c24; --ink: #e5eaf0; --muted: #97a2b0; --line: #26313d;
+  --accent: #74a6ff; --decide: #f0a43a; --do: #74a6ff; --others: #ab9cf2;
+  --ok: #4cc38a; --warn: #ff7b6b; --chip: #1d2631; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px }
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 28px }
+h1, h2 { font-family: var(--f-display); text-wrap: balance; margin: 0 }
+h1 { font-size: 1.75rem; font-weight: 750; letter-spacing: -0.01em }
+h2 { font-size: 1.05rem; font-weight: 650; display: flex; align-items: baseline; gap: 10px }
+a { color: var(--accent) }
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums }
+.muted { color: var(--muted) }
+header { display: grid; gap: 8px }
+.meta-row { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 0.875rem }
+.reminder { font-size: 0.875rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: 10px }
+.summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
+.tally { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 2px; text-decoration: none; color: inherit }
+.tally .n { font: 650 1.6rem/1.1 var(--f-display); font-variant-numeric: tabular-nums }
+.tally .l { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted) }
+.tally .s { font-size: 0.8rem; color: var(--muted) }
+.tally[data-lane="decide"] .n { color: var(--decide) }
+.tally[data-lane="do"] .n { color: var(--do) }
+.tally[data-lane="others"] .n { color: var(--others) }
+section.lane { display: grid; gap: 10px }
+.lane-note { font-size: 0.85rem; color: var(--muted); margin: -4px 0 0 }
+.count { font: 600 0.8rem var(--f-mono); color: var(--muted) }
+.strips { display: grid; gap: 8px }
+.strip { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; display: grid; grid-template-columns: 72px minmax(0, 1fr); overflow: hidden; scroll-margin-top: 16px }
+.strip.flash { box-shadow: 0 0 0 2px var(--accent) }
+.strip .id { border-right: 3px solid var(--lane, var(--line)); padding: 12px 8px; display: grid; align-content: start; gap: 6px; justify-items: start }
+.strip[data-lane="decide"] { --lane: var(--decide) }
+.strip[data-lane="do"] { --lane: var(--do) }
+.strip[data-lane="others"] { --lane: var(--others) }
+.strip .id a { font: 600 0.9rem var(--f-mono); text-decoration: none; color: var(--lane) }
+.pill { font: 600 0.68rem var(--f-mono); text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 6px; border-radius: 4px; background: var(--chip); color: var(--muted) }
+.pill.answered { color: var(--ok) }
+.pill.blocked { color: var(--warn) }
+.body { padding: 12px 14px; display: grid; gap: 8px; min-width: 0 }
+.q { font-weight: 600; font-size: 1rem }
+.ctx { margin: 0; max-width: 72ch }
+.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; font-size: 0.875rem }
+.kv dt { color: var(--muted) }
+.kv dd { margin: 0; min-width: 0 }
+.opts { display: grid; gap: 6px; margin: 0; padding: 0; border: 0 }
+.opt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; align-items: start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px }
+.opt.rec { border-color: var(--lane) }
+.opt input { margin-top: 4px }
+.opt .ok { font-weight: 600 }
+.opt .cons { grid-column: 2; font-size: 0.875rem; color: var(--muted) }
+.opt .tag { font: 600 0.7rem var(--f-mono); color: var(--lane); margin-left: 6px }
+.links { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.875rem }
+.foot { font-size: 0.78rem; color: var(--muted) }
+.act { display: grid; gap: 6px }
+.act textarea { width: 100%; min-height: 44px; resize: vertical; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink) }
+.act .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+button { font: 600 0.875rem var(--f-body); padding: 6px 12px; border-radius: 6px; border: 1px solid var(--lane, var(--accent)); background: var(--lane, var(--accent)); color: var(--surface); cursor: pointer }
+button.ghost { background: transparent; color: var(--ink); border-color: var(--line) }
+button:disabled { opacity: 0.55; cursor: default }
+.err { color: var(--warn); font-size: 0.85rem }
+.ruling { font-size: 0.9rem; border-left: 3px solid var(--ok); padding: 2px 0 2px 10px }
+.others { display: grid; gap: 8px }
+.empty { background: var(--surface); border: 1px dashed var(--line); border-radius: 8px; padding: 14px; color: var(--muted); font-size: 0.9rem }
+details.closed { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px }
+details.closed summary { cursor: pointer; font-weight: 600 }
+.closed-list { display: grid; gap: 6px; margin-top: 10px; font-size: 0.875rem }
+.howto { font-size: 0.85rem; color: var(--muted); display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 14px }
+.howto code { font-family: var(--f-mono); font-size: 0.8rem; background: var(--chip); padding: 1px 4px; border-radius: 3px }
+@media (max-width: 640px) {
+  .summary { grid-template-columns: 1fr }
+  .strip { grid-template-columns: 1fr }
+  .strip .id { border-right: 0; border-bottom: 3px solid var(--lane, var(--line)); grid-auto-flow: column; justify-content: start; align-items: center }
+}
+@media (prefers-reduced-motion: no-preference) { .strip { transition: box-shadow 0.3s } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1 id="title">{{TITLE}}</h1>
+    <div class="meta-row"><span id="asof">Waiting for the store…</span><span id="links"></span></div>
+    <div class="reminder" id="reminder" hidden></div>
+  </header>
+
+  <div class="summary" id="summary">
+    <a class="tally" data-lane="decide" href="#lane-decide"><span class="l">Decide</span><span class="n" id="n-decide">–</span><span class="s" id="s-decide">decisions waiting on you</span></a>
+    <a class="tally" data-lane="do" href="#lane-do"><span class="l">Do</span><span class="n" id="n-do">–</span><span class="s" id="s-do">actions only you can take</span></a>
+    <a class="tally" data-lane="others" href="#lane-others"><span class="l">Waiting on others</span><span class="n" id="n-others">–</span><span class="s" id="s-others">asks of other people</span></a>
+  </div>
+
+  <section class="lane" id="lane-decide" aria-labelledby="h-decide">
+    <h2 id="h-decide">Decide <span class="count" id="c-decide"></span></h2>
+    <p class="lane-note">Each decision says what it blocks, the options and what each changes. Pick one and record it, or answer by id in any session.</p>
+    <div class="strips" id="decide"><div class="empty">Decisions appear here when a session raises one. Nothing has loaded yet.</div></div>
+  </section>
+
+  <section class="lane" id="lane-do" aria-labelledby="h-do">
+    <h2 id="h-do">Do <span class="count" id="c-do"></span></h2>
+    <p class="lane-note">Merges, approvals and runs that only you can do.</p>
+    <div class="strips" id="do"><div class="empty">Your actions appear here.</div></div>
+  </section>
+
+  <section class="lane" id="lane-others" aria-labelledby="h-others">
+    <h2 id="h-others">Waiting on others <span class="count" id="c-others"></span></h2>
+    <p class="lane-note">Who, what, what it unblocks, and how long it has waited.</p>
+    <div class="strips" id="others"><div class="empty">Asks of other people appear here.</div></div>
+  </section>
+
+  <details class="closed" id="closed-box">
+    <summary>Answered and closed <span class="count" id="c-closed"></span></summary>
+    <div class="closed-list" id="closed"></div>
+  </details>
+
+  <div class="howto">
+    <div><strong>Rule in chat:</strong> give the id and option, e.g. <code>Q12 a</code> or <code>Q12: in your own words</code>. The workstream's coordination session records it here.</div>
+    <div><strong>Link to one ask:</strong> add its id to this page's address, e.g. <code>#Q12</code>.</div>
+    <div><strong>States:</strong> open → answered (your words captured) → recorded in the Decisions matrix, or dropped with a reason.</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var LANES = ["decide", "do", "others"];
+  var state = { asks: {}, meta: null, canWrite: null, userId: null, db: null, loaded: false };
+  var cards = {};
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = String(text);
+    return e;
+  }
+  function safeUrl(u) { return typeof u === "string" && u.indexOf("https://") === 0 ? u : null; }
+  function str(v) { return v == null ? "" : String(v); }
+  function days(iso) {
+    if (!iso) return null;
+    var t = Date.parse(iso); if (isNaN(t)) return null;
+    return Math.max(0, Math.floor((Date.now() - t) / 86400000));
+  }
+  function fmtWhen(iso) {
+    var t = Date.parse(iso || ""); if (isNaN(t)) return str(iso);
+    var d = new Date(t);
+    return d.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+  function isOpen(a) { return a.state === "open" || a.state === "answered"; }
+
+  function renderLinks(container, links) {
+    container.textContent = "";
+    (links || []).forEach(function (l) {
+      var u = safeUrl(l && l.url);
+      if (u) { var a = el("a", null, l.label || u); a.href = u; a.target = "_blank"; a.rel = "noopener"; container.appendChild(a); }
+      else if (l && l.label) container.appendChild(el("span", "muted", l.label));
+    });
+  }
+
+  function kv(dl, k, v) {
+    if (!v) return;
+    dl.appendChild(el("dt", null, k));
+    dl.appendChild(el("dd", null, v));
+  }
+
+  function buildCard(a) {
+    var c = { root: el("article", "strip") };
+    c.root.id = a.id;
+    var idcol = el("div", "id");
+    c.link = el("a", null, a.id); c.link.href = "#" + a.id;
+    c.pill = el("span", "pill");
+    idcol.appendChild(c.link); idcol.appendChild(c.pill);
+    var body = el("div", "body");
+    c.q = el("div", "q");
+    c.ctx = el("p", "ctx");
+    c.kv = el("dl", "kv");
+    c.opts = el("fieldset", "opts");
+    c.ruling = el("div", "ruling"); c.ruling.hidden = true;
+    c.links = el("div", "links");
+    c.foot = el("div", "foot");
+    c.act = el("div", "act"); c.act.hidden = true;
+    body.append(c.q, c.ctx, c.kv, c.opts, c.ruling, c.links, c.act, c.foot);
+    c.root.append(idcol, body);
+    // action controls are created once so typing survives live updates
+    c.note = el("textarea"); c.note.id = "note-" + a.id; c.note.setAttribute("aria-label", "Note for " + a.id);
+    c.btn = el("button");
+    c.undo = el("button", "ghost", "Reopen");
+    c.msg = el("span", "err");
+    var row = el("div", "row"); row.append(c.btn, c.undo, c.msg);
+    c.act.append(c.note, row);
+    c.btn.addEventListener("click", function () { submit(a.id); });
+    c.undo.addEventListener("click", function () { reopen(a.id); });
+    c.optsBuilt = null;
+    return c;
+  }
+
+  function updateCard(c, a) {
+    c.root.dataset.lane = a.lane;
+    c.root.dataset.state = a.state;
+    var blocked = a.blockedBy && a.state === "open";
+    c.pill.textContent = a.state === "answered" ? "answered" : (blocked ? "blocked" : a.state);
+    c.pill.className = "pill " + (a.state === "answered" ? "answered" : (blocked ? "blocked" : ""));
+    c.q.textContent = a.lane === "others" ? (str(a.who) + ": " + str(a.question || a.title)) : str(a.question || a.title);
+    c.ctx.textContent = str(a.context); c.ctx.hidden = !a.context;
+    c.kv.textContent = "";
+    if (a.lane === "others") {
+      kv(c.kv, "Unblocks", a.unblocks);
+      var d = days(a.waitingSince);
+      kv(c.kv, "Waiting", d == null ? str(a.waitingSince) : (d + (d === 1 ? " day" : " days") + " (since " + fmtWhen(a.waitingSince) + ")"));
+    } else {
+      kv(c.kv, "Blocks", Array.isArray(a.blocks) ? a.blocks.join(" · ") : a.blocks);
+      kv(c.kv, "Why now", a.whyNow);
+      kv(c.kv, "Blocked by", a.blockedBy);
+      if (a.recommendation && a.lane !== "decide") kv(c.kv, "Recommend", a.recommendation.why || a.recommendation);
+    }
+    // options: rebuild only when their shape changes, never while one has focus
+    var shape = JSON.stringify((a.options || []).map(function (o) { return [o.key, o.label, o.consequence]; })) + "|" + str(a.recommendation && a.recommendation.key);
+    if (a.lane === "decide" && c.optsBuilt !== shape && !c.opts.contains(document.activeElement)) {
+      c.opts.textContent = "";
+      var leg = el("legend", "muted", "Options"); leg.style.fontSize = "0.8rem"; leg.style.marginBottom = "4px";
+      c.opts.appendChild(leg);
+      (a.options || []).forEach(function (o) {
+        var lab = el("label", "opt" + (a.recommendation && a.recommendation.key === o.key ? " rec" : ""));
+        var r = el("input"); r.type = "radio"; r.name = "opt-" + a.id; r.value = o.key; r.id = "opt-" + a.id + "-" + o.key;
+        var t = el("span", "ok", "(" + o.key + ") " + str(o.label));
+        if (a.recommendation && a.recommendation.key === o.key) t.appendChild(el("span", "tag", "RECOMMENDED"));
+        lab.append(r, t, el("span", "cons", o.consequence));
+        c.opts.appendChild(lab);
+      });
+      if (a.recommendation && a.recommendation.why) c.opts.appendChild(el("div", "cons muted", "Why: " + a.recommendation.why));
+      c.optsBuilt = shape;
+    }
+    c.opts.hidden = a.lane !== "decide" || !(a.options || []).length;
+    if (a.ruling && a.ruling.text) {
+      c.ruling.hidden = false;
+      c.ruling.textContent = (a.ruling.option ? "(" + a.ruling.option + ") " : "") + a.ruling.text + " — " + str(a.ruling.via || "") + ", " + fmtWhen(a.ruling.at);
+    } else c.ruling.hidden = true;
+    renderLinks(c.links, a.links);
+    var raised = a.raisedBy ? ("Raised by " + str(a.raisedBy.stream || a.raisedBy) + (a.raisedAt ? ", " + fmtWhen(a.raisedAt) : "")) : "";
+    var owner = a.owner && a.lane !== "others" ? ("Owner " + a.owner) : "";
+    c.foot.textContent = [raised, owner, a.updated ? "Updated " + fmtWhen(a.updated) : ""].filter(Boolean).join(" · ");
+    // actions
+    var canAct = state.canWrite !== false && state.db && a.lane !== "others";
+    c.act.hidden = !canAct;
+    if (canAct) {
+      c.btn.textContent = a.lane === "decide" ? "Record ruling" : "Mark done";
+      c.note.placeholder = a.lane === "decide" ? "Your ruling in your own words (optional if you pick an option)" : "Optional note, e.g. a run link";
+      var answered = a.state === "answered";
+      c.btn.hidden = answered; c.note.hidden = answered; c.undo.hidden = !answered;
+      c.opts.disabled = answered;
+    }
+  }
+
+  function placeCards() {
+    var groups = { decide: [], do: [], others: [] }, closed = [];
+    Object.keys(state.asks).forEach(function (id) {
+      var a = state.asks[id];
+      if (!a || !a.id || LANES.indexOf(a.lane) < 0) return;
+      if (isOpen(a)) groups[a.lane].push(a); else closed.push(a);
+    });
+    LANES.forEach(function (lane) {
+      var list = groups[lane].sort(function (x, y) {
+        return (x.state === "answered") - (y.state === "answered") || (Number(x.order) || 999) - (Number(y.order) || 999) || x.id.localeCompare(y.id, undefined, { numeric: true });
+      });
+      var box = document.getElementById(lane);
+      document.getElementById("n-" + lane).textContent = String(list.filter(function (a) { return a.state === "open"; }).length);
+      document.getElementById("c-" + lane).textContent = list.length ? String(list.length) : "";
+      if (!list.length) {
+        if (!box.querySelector(".empty")) { box.textContent = ""; box.appendChild(el("div", "empty", state.loaded ? "Nothing waiting here." : "Loading…")); }
+        else box.querySelector(".empty").textContent = state.loaded ? "Nothing waiting here." : "Loading…";
+        return;
+      }
+      var emp = box.querySelector(".empty"); if (emp) emp.remove();
+      var want = list.map(function (a) { return a.id; });
+      list.forEach(function (a) {
+        if (!cards[a.id]) cards[a.id] = buildCard(a);
+        updateCard(cards[a.id], a);
+      });
+      var have = Array.prototype.map.call(box.children, function (n) { return n.id; });
+      if (have.join() !== want.join()) {
+        var focused = document.activeElement;
+        want.forEach(function (id) { box.appendChild(cards[id].root); });
+        if (focused && focused.focus && document.contains(focused)) focused.focus();
+      }
+    });
+    // remove cards no longer open from lanes
+    Object.keys(cards).forEach(function (id) {
+      var a = state.asks[id];
+      if (!a || !isOpen(a)) { cards[id].root.remove(); delete cards[id]; }
+    });
+    // oldest wait among others
+    var oth = groups.others.map(function (a) { return days(a.waitingSince); }).filter(function (d) { return d != null; });
+    document.getElementById("s-others").textContent = oth.length ? ("oldest waiting " + Math.max.apply(null, oth) + " days") : "asks of other people";
+    var ans = groups.decide.concat(groups.do).filter(function (a) { return a.state === "answered"; }).length;
+    document.getElementById("s-decide").textContent = ans ? (ans + " answered, waiting to be recorded") : "decisions waiting on you";
+    // closed list
+    var cl = document.getElementById("closed"); cl.textContent = "";
+    closed.sort(function (x, y) { return str(y.updated).localeCompare(str(x.updated)); }).slice(0, 40).forEach(function (a) {
+      var line = el("div");
+      line.appendChild(el("span", "mono", a.id + " "));
+      line.appendChild(el("span", null, str(a.question || a.title)));
+      var tail = " — " + a.state + (a.recordedAs ? " as " + a.recordedAs : "") + (a.supersededBy ? " by " + a.supersededBy : "") + (a.resolution || a.dropReason ? ": " + (a.resolution || a.dropReason) : "");
+      if (a.ruling && a.ruling.text) tail += " (" + a.ruling.text + ")";
+      line.appendChild(el("span", "muted", tail));
+      cl.appendChild(line);
+    });
+    document.getElementById("c-closed").textContent = closed.length ? String(closed.length) : "";
+    document.getElementById("closed-box").hidden = !closed.length;
+    focusHash(false);
+  }
+
+  function renderMeta() {
+    var m = state.meta || {};
+    if (m.title) { document.getElementById("title").textContent = m.title; }
+    document.getElementById("asof").textContent = m.asOf ? ("Checked against live state " + fmtWhen(m.asOf) + (m.asOfBy ? " by " + m.asOfBy : "")) : (state.loaded ? "Not yet swept" : "Waiting for the store…");
+    var lk = document.getElementById("links"); lk.textContent = "";
+    var L = m.links || {};
+    [["tracker", "Delivery tracker"], ["decisions", "Decisions matrix"], ["brief", "Brief"]].forEach(function (p) {
+      var u = safeUrl(L[p[0]]);
+      if (u) { var a = el("a", null, p[1]); a.href = u; a.target = "_blank"; a.rel = "noopener"; lk.appendChild(a); lk.appendChild(document.createTextNode("  ")); }
+    });
+    var r = document.getElementById("reminder");
+    r.hidden = !m.reminder; r.textContent = str(m.reminder);
+  }
+
+  var lastHash = null;
+  function focusHash(force) {
+    var h;
+    try { h = decodeURIComponent((location.hash || "").slice(1)); } catch (e) { return; }
+    if (!h || (!force && h === lastHash)) return;
+    var t = document.getElementById(h);
+    if (!t || !t.classList.contains("strip")) return;
+    lastHash = h;
+    t.scrollIntoView({ block: "start" });
+    t.classList.add("flash");
+    setTimeout(function () { t.classList.remove("flash"); }, 2400);
+  }
+  window.addEventListener("hashchange", function () { focusHash(true); });
+
+  function logLine(id, event, text) {
+    var at = new Date().toISOString();
+    var slug = at.slice(0, 10) + "-" + at.slice(11, 13) + at.slice(14, 16) + at.slice(17, 19) + "-" + id.toLowerCase() + "-" + event + "-page";
+    return state.db.collection("log").doc(slug).set({ at: at, id: id, text: text });
+  }
+
+  function expectState(id, want) {
+    var ref = state.db.doc("asks/" + id);
+    return ref.get().then(function (snap) {
+      var cur = snap && snap.exists !== false && snap.data ? snap.data() : null;
+      if (!cur || cur.state !== want) throw { message: "This item changed; reload the page" };
+      return ref;
+    });
+  }
+
+  function submit(id) {
+    var a = state.asks[id], c = cards[id]; if (!a || !c || !state.db) return;
+    c.msg.textContent = "";
+    var picked = c.opts.querySelector("input[type=radio]:checked");
+    var note = c.note.value.trim();
+    if (a.lane === "decide" && !picked && !note) { c.msg.textContent = "Pick an option or write your ruling first."; return; }
+    var opt = picked ? picked.value : null;
+    var optLabel = "";
+    if (opt) (a.options || []).forEach(function (o) { if (o.key === opt) optLabel = o.label; });
+    var text = a.lane === "decide" ? (note || optLabel) : ("Done" + (note ? ": " + note : ""));
+    var ruling = { text: text, option: opt, at: new Date().toISOString(), via: "page", by: state.userId || "owner" };
+    c.btn.disabled = true;
+    expectState(id, "open").then(function (ref) {
+      return ref.update({ state: "answered", ruling: ruling, updated: ruling.at });
+    }).then(function () {
+      c.note.value = "";
+      return logLine(id, "rule", (a.lane === "decide" ? "Ruled on page: " : "Marked done on page: ") + text);
+    }).catch(function (e) {
+      c.msg.textContent = (e && e.code === "not_granted") ? "Only the page owner can record this. Answer by id in a session instead." : ("Not saved: " + str(e && (e.message || e.code)) + ". Try again, or answer by id in a session.");
+    }).then(function () { c.btn.disabled = false; });
+  }
+
+  function reopen(id) {
+    var a = state.asks[id], c = cards[id]; if (!a || !c || !state.db) return;
+    c.msg.textContent = ""; c.undo.disabled = true;
+    var at = new Date().toISOString();
+    expectState(id, "answered").then(function (ref) {
+      return ref.update({ state: "open", ruling: null, updated: at });
+    }).then(function () {
+      return logLine(id, "reopen", "Reopened on page; cleared ruling: " + str(a.ruling && a.ruling.text));
+    }).catch(function (e) {
+      c.msg.textContent = "Not reopened: " + str(e && (e.message || e.code));
+    }).then(function () { c.undo.disabled = false; });
+  }
+
+  function start() {
+    if (!window.claude || typeof window.claude.use !== "function") {
+      document.getElementById("asof").textContent = "Open this page on claude.ai to see the live horizon.";
+      return;
+    }
+    var timer = setTimeout(function () {
+      if (!state.loaded) document.getElementById("asof").textContent = "The store hasn't answered yet. Reload the page in a minute.";
+    }, 10000);
+    window.claude.use("user").then(function (user) {
+      if (!user) { state.canWrite = false; return; }
+      return Promise.all([user.canEdit().catch(function () { return null; }), user.id ? user.id().catch(function () { return null; }) : null]).then(function (r) {
+        state.canWrite = r[0] === false ? false : true; state.userId = r[1] || null; placeCards();
+      });
+    }).catch(function () { state.canWrite = false; });
+    window.claude.use("db").then(function (db) {
+      if (!db) { clearTimeout(timer); document.getElementById("asof").textContent = "Sign in on claude.ai to see the live horizon."; return; }
+      state.db = db;
+      db.collection("asks").onSnapshot(function (snap) {
+        clearTimeout(timer);
+        var next = {};
+        snap.docs.forEach(function (d) { var v = d.data(); if (v) { var o = Object.assign({}, v); o.id = o.id || d.id; next[d.id] = o; } });
+        state.asks = next; state.loaded = true;
+        placeCards(); renderMeta();
+      }, function (e) {
+        clearTimeout(timer);
+        document.getElementById("asof").textContent = "Couldn't read the horizon: " + str(e && (e.message || e.code));
+      });
+      db.doc("meta/horizon").onSnapshot(function (snap) {
+        state.meta = snap.exists ? Object.assign({}, snap.data()) : null; renderMeta();
+      }, function () {});
+    });
+  }
+  start();
+})();
+</script>
