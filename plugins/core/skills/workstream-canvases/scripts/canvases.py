@@ -159,8 +159,8 @@ def check_ask(a, prefixes=None, at=None):
             if not isinstance(l, dict) or not str(l.get("url", "")).startswith("https://"):
                 errs.append(f"links[{i}] needs an https:// url")
     rb = a.get("raisedBy")
-    if not (_nonempty(rb) or (isinstance(rb, dict) and _nonempty(rb.get("stream")))):
-        errs.append("raisedBy needs the raising stream")
+    if not (isinstance(rb, dict) and _nonempty(rb.get("stream")) and _nonempty(rb.get("session"))):
+        errs.append("raisedBy needs {stream, session}: the raising stream and its session")
     _ts_errors(a, "raisedAt", limit, errs, required=True)
     _ts_errors(a, "updated", limit, errs)
     keys = []
@@ -383,7 +383,7 @@ def cmd_allocate(args):
     out = Out(args.out, args.store)
     out.put("set", "asks", aid, a)
     out.put("update", "meta", "horizon", {"next": nxt}, args.meta_version)
-    out.log(at, aid, f"Raised by {a['raisedBy'].get('stream') if isinstance(a['raisedBy'], dict) else a['raisedBy']}: {a['question']}")
+    out.log(at, aid, f"Raised by {a['raisedBy']['stream']}: {a['question']}")
     out.finish()
     print(f"id: {aid}")
 
