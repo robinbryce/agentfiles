@@ -78,7 +78,7 @@ open ──► answered ──► recorded
 - **`answered`** needs `ruling.text`. On the page, the owner's pick or note writes it. In chat ("Q12 a, because…"), the session writes it with `canvases.py rule`, quoting the person.
 - **A recorded decision needs `ruling.text` and `recordedAs`.** A recommendation is never recorded as a ruling.
 - **An action or an ask of others can close on evidence** (it merged, it ran, they approved) with a `resolution`. No ruling is needed.
-- **The page owner can reopen an answered item.** Reopening clears the ruling.
+- **The page owner can reopen an answered item.** Reopening is the one transition back (`answered` to `open`): it clears the ruling, and the log line it writes carries the cleared ruling text.
 
 ## Times
 

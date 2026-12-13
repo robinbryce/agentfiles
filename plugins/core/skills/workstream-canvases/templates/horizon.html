@@ -384,7 +384,7 @@ details.closed summary { cursor: pointer; font-weight: 600 }
     c.msg.textContent = ""; c.undo.disabled = true;
     var at = new Date().toISOString();
     state.db.doc("asks/" + id).update({ state: "open", ruling: null, updated: at }).then(function () {
-      return logLine(id, "Reopened on page");
+      return logLine(id, "Reopened on page; cleared ruling: " + str(a.ruling && a.ruling.text));
     }).catch(function (e) {
       c.msg.textContent = "Not reopened: " + str(e && (e.message || e.code));
     }).then(function () { c.undo.disabled = false; });
