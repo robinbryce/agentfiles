@@ -239,7 +239,8 @@ def ls_rows(ctx: paths.Ctx, idx: dict, archived: bool = False) -> list[dict]:
     for k, s in streams.items():
         if k not in rows:
             rows[k] = {"id": k, "status": s.get("status", ""), "goal": s.get("goal", ""),
-                       "path": (s.get("backing") or "").partition(":")[2], "backing": "missing"}
+                       "path": (s.get("backing") or "").partition(":")[2],
+                       "backing": "parked" if s.get("status") == "parked" and (s.get("backing") or "").startswith("park:") else "missing"}
     if archived:
         for f in sorted((ctx.ledger / "archive").glob("*.md")):
             if f.stem not in rows:

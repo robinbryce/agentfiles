@@ -8,12 +8,15 @@ import sys
 from pathlib import Path
 
 from . import config, paths, scan, tangents
-from .ledger import (Stream, ctx_file, load_json, now_iso, ring_last, safe_sid, session_ensure,
+from .ledger import (Stream, atomic_write, ctx_file, load_json, now_iso, ring_last, safe_sid, session_ensure,
                      session_file, session_save, stream_lock, today)
 
 
 class WifError(Exception):
     pass
+
+
+BACKING_KINDS = ("herdr", "repo", "park")
 
 
 def _ctx_for_write(cwd: str | None = None) -> paths.Ctx:
@@ -271,10 +274,12 @@ def _lone_seed(ctx: paths.Ctx, s: Stream, parent: str) -> list[str]:
 def mark(args: list[str], out=None) -> int:
     out = out or sys.stdout
     sid = os.environ.get("CLAUDE_SESSION_ID", "")
-    goal = intent = pos = nxt = status = done = stream_id = scope = issue = ""
+    goal = intent = pos = nxt = status = done = stream_id = scope = issue = backing = handoff_file = ""
     it = iter(args)
     for a in it:
-        if a == "--stream": stream_id = next(it, "")
+        if a == "--backing": backing = next(it, "")
+        elif a == "--handoff-file": handoff_file = next(it, "")
+        elif a == "--stream": stream_id = next(it, "")
         elif a == "--scope": scope = next(it, "")
         elif a == "--issue": issue = _issue_arg(next(it, ""))
         elif a == "-g": goal = next(it, "")
@@ -291,15 +296,29 @@ def mark(args: list[str], out=None) -> int:
         raise WifError("bad status (" + "|".join(config.STATUSES) + ")")
     if scope and not stream_id:
         raise WifError("--scope needs --stream")
+    if backing:
+        bkind, _, bpath = backing.partition(":")
+        if bkind not in BACKING_KINDS or not bpath.startswith("/"):
+            raise WifError("--backing must be <" + "|".join(BACKING_KINDS) + ">:<absolute path>")
+    handoff: list[str] | None = None
+    if handoff_file:
+        try:
+            handoff = Path(handoff_file).read_text(encoding="utf-8").replace("\r", "").rstrip("\n").split("\n")
+        except OSError as e:
+            raise WifError(f"--handoff-file: {e}")
+        while handoff and not handoff[-1].strip():
+            handoff.pop()
     ctx = _ctx_for_stream(stream_id, scope) if stream_id else _ctx_for_write()
     with stream_lock(ctx.stream_file):
         s = _stream_for_write(ctx)
+        if backing: s.set("backing", backing)
+        if handoff is not None: s.set_section("Handoff", handoff); s.set("updated", today())
         if status: s.set("status", status)
         if pos: s.set("position", pos)
         if nxt: s.set("next", nxt)
         if issue: s.set("issue", issue)
         if done: s.section_append("Now", f"- done {today()}: {done}"); s.set("updated", today())
-        if status or pos or nxt or done or issue:
+        if status or pos or nxt or done or issue or backing or handoff is not None:
             s.save()
     if goal or intent:
         sid = sid or s.get("last_session")
@@ -320,6 +339,8 @@ def mark(args: list[str], out=None) -> int:
     if pos: bits.append(f'position="{pos}"')
     if nxt: bits.append(f'next="{nxt}"')
     if issue: bits.append(f"issue={issue}")
+    if backing: bits.append(f"backing={backing}")
+    if handoff is not None: bits.append(f"handoff={len(handoff)} lines")
     if goal: bits.append(f'session-goal="{goal}"')
     if intent: bits.append(f'intent="{intent}"')
     print(" ".join(bits), file=out)
@@ -510,4 +531,114 @@ def sessions(args: list[str], out=None) -> int:
         shown += 1
         if shown >= n:
             break
+    return 0
+
+
+# ---- restore -----------------------------------------------------------------
+
+def restore(args: list[str], out=None) -> int:
+    """`wif restore <snapshot.md> [--force]`: install a parked stream file into streams/."""
+    out = out or sys.stdout
+    force = "--force" in args
+    rest = [a for a in args if a != "--force"]
+    if len(rest) != 1 or rest[0].startswith("-"):
+        raise WifError("usage: wif restore <snapshot.md> [--force]")
+    snap = Path(rest[0])
+    if not snap.is_file():
+        raise WifError(f"no snapshot file {snap}")
+    src = Stream.load(snap)
+    sid, scope = src.get("id"), src.get("scope")
+    if not sid or not safe_sid(sid):
+        raise WifError("snapshot has no usable `id` in its frontmatter")
+    if scope and scope not in paths.known_scopes():
+        raise WifError(f"snapshot scope '{scope}' is not a known scope")
+    ctx = paths.resolve(None, scope or None)
+    if not ctx.served:
+        raise WifError(f"scope {ctx.scope} is not served by account {ctx.account} — nothing recorded")
+    paths.ledger_init(ctx.scope, ctx.config_dir)
+    live = ctx.ledger / "streams" / f"{sid}.md"
+    arch = ctx.ledger / "archive" / f"{sid}.md"
+    text = snap.read_text(encoding="utf-8-sig")
+    with stream_lock(live):
+        if live.exists():
+            raise WifError(f"stream {sid} is live in scope {ctx.scope}; refusing to overwrite it")
+        if arch.exists() and not force:
+            raise WifError(f"stream {sid} is archived in scope {ctx.scope}; pass --force to replace the archived copy")
+        replaced = arch.exists()
+        atomic_write(live, text)
+        if replaced:
+            arch.unlink()
+    print(f"restored {sid} → {live}" + (" (replaced archived copy)" if replaced else ""), file=out)
+    return 0
+
+
+# ---- canvas ------------------------------------------------------------------
+
+def _canvas_parse(ln: str) -> dict | None:
+    if not ln.startswith("- "):
+        return None
+    parts = [p.strip() for p in ln[2:].split(" | ", 2)]
+    if len(parts) != 3:
+        return None
+    return {"kind": parts[0], "title": parts[1], "url": parts[2]}
+
+
+def canvas(args: list[str], out=None) -> int:
+    """`wif canvas <kind> <url> [title]` / `wif canvas --list [--json]`, [--stream ID [--scope S]]."""
+    out = out or sys.stdout
+    stream_id = scope = ""
+    as_list = as_json = False
+    pos: list[str] = []
+    it = iter(args)
+    for a in it:
+        if a == "--stream":
+            stream_id = next(it, "")
+            if not stream_id or stream_id.startswith("-"):
+                raise WifError("--stream needs a stream id")
+        elif a == "--scope": scope = next(it, "")
+        elif a == "--list": as_list = True
+        elif a == "--json": as_json = True
+        elif a.startswith("-"): raise WifError(f"unknown arg {a} (wif help)")
+        else: pos.append(a)
+    if scope and not stream_id:
+        raise WifError("--scope needs --stream")
+    ctx = _ctx_for_stream(stream_id, scope) if stream_id else _ctx_for_write()
+    if as_list:
+        if pos:
+            raise WifError("--list takes no positional args")
+        items = []
+        if ctx.stream_file.exists():
+            items = [c for c in map(_canvas_parse, Stream.load(ctx.stream_file).section("Canvases")) if c]
+        if as_json:
+            print(json.dumps(items), file=out)
+        else:
+            for c in items:
+                print(f"{c['kind']} | {c['title']} | {c['url']}", file=out)
+        return 0
+    if len(pos) < 2 or len(pos) > 3:
+        raise WifError('usage: wif canvas <kind> <url> ["title"] [--stream ID [--scope S]]  |  wif canvas --list')
+    kind, url = pos[0], pos[1]
+    title = pos[2] if len(pos) == 3 else kind
+    if not url.startswith("https://"):
+        raise WifError("canvas url must start with https://")
+    clean = lambda v: " ".join(v.replace("|", "/").split())
+    kind, title = clean(kind), clean(title)
+    if not kind or " " in url:
+        raise WifError("bad canvas kind or url")
+    line = f"- {kind} | {title} | {url}"
+    with stream_lock(ctx.stream_file):
+        s = _stream_for_write(ctx)
+        cur = s.section("Canvases", keep_comments=True)
+        new, found = [], False
+        for ln in cur:
+            c = _canvas_parse(ln)
+            if c and c["url"] == url:
+                new.append(line); found = True
+            else:
+                new.append(ln)
+        if not found:
+            new.append(line)
+        s.set_section("Canvases", new)
+        s.set("updated", today()); s.save()
+    print(f"{'updated' if found else 'added'} canvas on {ctx.id}: {line[2:]}", file=out)
     return 0

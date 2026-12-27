@@ -15,7 +15,12 @@ HELP = """wif <command> [args]
   adopt <task|.|path> [-s status] [-g goal] [-p parent] [-n next] [--issue ID] [--scope S]   create/re-open a stream
                                     (clears the [tangent as=<task>] note on the stream it came from; inherits parent/goal/issue)
   mark [-g goal] [-i intent] [-p position] [-n next] [-s status] [--issue ID] [--done text] [--session ID]
+                                    [--backing herdr|repo|park:<abs path>] [--handoff-file F]
                                     [--stream ID [--scope S]]   target a stream by id from anywhere
+  restore <snapshot.md> [--force]   install a parked stream file into this scope's streams/ (never over a live one;
+                                    an archived one only with --force)
+  canvas <kind> <url> ["title"] [--stream ID [--scope S]]   register a canvas (https URL) on a stream; same URL updates
+  canvas --list [--stream ID] [--json]
   note "<text>"                     followup for this stream;  note --done "<substring>" removes one
                                     (note / tangent / remind all take --stream ID [--scope S] to address a stream from anywhere)
   tangent [--as <task>] [--issue ENG-N|url] "<text>"   candidate for a new stream (discovered-from this one); --as pins the
@@ -46,6 +51,8 @@ def main(argv: list[str] | None = None) -> int:
         if cmd == "scan": return scan.main(argv)
         if cmd == "adopt": return commands.adopt(argv)
         if cmd == "mark": return commands.mark(argv)
+        if cmd == "restore": return commands.restore(argv)
+        if cmd == "canvas": return commands.canvas(argv)
         if cmd == "note": return commands.note(argv, "followup")
         if cmd == "tangent": return commands.note(argv, "tangent")
         if cmd == "remind": return commands.note(argv, "reminder")

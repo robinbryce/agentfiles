@@ -338,7 +338,8 @@ def build_index(ctx: paths.Ctx, want_prs: bool = False, fresh: bool = False) -> 
                   "memory": bound.get(task, []), "herdr": ws.get(task.lower()), "prs": prs,
                   "stream": st.get("status") if st else None, "stream_file": st.get("file") if st else None, "flags": flags})
 
-    orphan = [k for k, s in streams.items() if k not in tasks and s.get("status") != "closed"]
+    orphan = [k for k, s in streams.items() if k not in tasks and s.get("status") != "closed"
+              and not (s.get("status") == "parked" and (s.get("backing") or "").startswith("park:"))]
     unbound = [{"task": k, **v[0]} for k, v in mem.items() if not any(d["dir"] in bound_dirs for d in v)]
     return {"scanned_at": int(now), "scope": ctx.scope, "account": ctx.account, "root": str(root or ""),
             "prs_fetched": want_prs, "pr_failures": failures, "pruned_sessions": pruned, "containers": containers,
