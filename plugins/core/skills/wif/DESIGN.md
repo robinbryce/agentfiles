@@ -10,7 +10,7 @@ listed so they can be changed deliberately rather than rediscovered.
 |---|----------|--------|----------|
 | 1 | Ledger home | `${CLAUDE_CONFIG_DIR}/wif/<scope>/` — account separation *is* the config-dir split ([ADR-0001](./docs/adr/0001-ledger-lives-in-account-config-dir.md)) | `<scope-root>/.wif/` (no root for personal scope); inside agentfiles (public repo, ephemeral state) |
 | 2 | Stream identity | herdr task name, 1:1 with container; optional `parent` groups siblings; plain-repo work is `<repo>--<branch>`; memory-only dirs are *unbound memory*, never auto-streams | issue/plan as stream; task-only |
-| 3 | Stream status | `active \| parked \| blocked \| landed \| closed`; scan may *propose* `landed?`, nothing proposes closed, only Robin sets parked | plan vocabulary; open/closed |
+| 3 | Stream status | `active \| parked \| blocked \| landed \| closed`; scan may *propose* `landed?`, nothing proposes closed, only Robin parks, by invoking `/core:park-container` (torn down into the parking lot, recoverable by `/core:unpark-container`; backing becomes `park:<record>` and scan does not call it an orphan) | plan vocabulary; open/closed |
 | 4 | Session state | one JSON file per session id; stream file holds only durable state; handoff folds session into stream | inline in stream file; no intent ring |
 | 5 | Intent capture | inferred by default: hooks record prompt/outcome first lines mechanically, the model records an `intent` when a prompt starts new work; `wif mark` is the override | explicit-only; prompt-type classifier hook (deferred) |
 | 6 | Hook install | permanent in every profile's `settings.json` via `wif install` (diff first); hooks no-op fast when no Backing resolves | skill-frontmatter hooks (session-only); per-task settings |

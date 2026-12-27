@@ -17,6 +17,12 @@ allowed-tools: Bash(git *) Bash(gh *) Bash(herdr-task-done *) Bash(ls *) Bash(ca
 - `--keep-branches` — remove worktrees but never delete branches.
 - `--dry-run` — do steps 1–3 only; report, change nothing.
 
+`/core:park-container` closes a container differently: it runs
+`herdr-task-done <task> --park <record-dir>`, which additionally removes
+worktrees whose open PR head equals local HEAD and marks the wif stream
+`parked` (with a `park:` backing) instead of closed. Normal closeout, as
+described here, is unchanged.
+
 The job has three parts, in order, and the first two are **read-only**:
 **confirm** what merged, **assess** what is left, **clean up** what is safe.
 Never skip to part 3.

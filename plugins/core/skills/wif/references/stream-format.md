@@ -13,7 +13,7 @@ goal: "one line: what done looks like for the whole stream"
 next: "one line: the very next action"
 position: "slice 2/3 — review fixes"      # plan slice when a plan dir exists, else free text
 parent: "ENG-2486"                        # optional grouping key (issue / plan id / topic)
-backing: "herdr:/abs/path/.worktrees-herdr/<task>"   # or repo:/abs/path
+backing: "herdr:/abs/path/.worktrees-herdr/<task>"   # or repo:/abs/path, or park:/abs/path/to/parking-record (parked)
 issue: "ENG-2700"                         # optional; identifier (a URL given to --issue is normalised)
 prs: "#1581"                              # optional, free text; scan keeps the real list in index.json
 handoff_doc: "/abs/path/docs/plans/plan-2610-03-x/handoff.md"   # where durable handoff text lives
@@ -32,6 +32,8 @@ failing: …
 - [tangent as=eng-2700-split-out issue=ENG-2700] 2026-10-25 split the thing out
 - [reminder due=2026-10-23] 2026-10-21 ping reviewer
 - [reminder due=landed] 2026-10-21 close ENG-2486 in Linear
+## Canvases
+- horizon | Billing horizon | https://claude.ai/artifact/…
 ## Handoff
 (paste-ready kickoff prompt, ≤ 25 lines; the SessionStart hook injects this)
 ## Dead ends
@@ -73,6 +75,17 @@ Rules
   `wif mark --stream <id> [--scope S] -s closed`.
 - Values are double-quoted with `\` and `"` escaped; newlines are flattened
   to spaces. Keep every value on one line.
+
+`backing` has three forms: `herdr:<container dir>`, `repo:<checkout dir>` and
+`park:<parking record dir>`. A `parked` stream has a `park:` backing: its
+container was torn down by `/core:park-container` and its context lives in a git
+parking record; `/core:unpark-container` restores it. Scan does not report a
+`parked` + `park:` stream as an orphan, and `wif ls` shows its backing as `parked`.
+
+`## Canvases` lists claude.ai Artifact pages for the stream, one per line,
+`- <kind> | <title> | <url>`. Kinds are free text; documented: `horizon`,
+`decision-map`, `delivery`, `brief`. `wif canvas` adds a line or, when the URL
+is already listed, updates it.
 
 ## Session file
 

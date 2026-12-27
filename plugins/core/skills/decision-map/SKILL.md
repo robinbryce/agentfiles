@@ -91,6 +91,9 @@ python3 $B build <scratch>/decisions.json --html <scratch>/<slug>-decisions.html
   (title, theme tokens, both themes, phone width). For a new canvas follow the Artifact tool's rules
   for a new page first (its quickstart), then publish the HTML file with `icon: "graph"` and a
   one-sentence `description`. Republish from the same file path to keep the URL.
+- **Register it**: after publishing, run `wif canvas decision-map <url> "<title>"` so the stream
+  lists the canvas (re-running with the same URL only updates the title). For a hand-made delivery
+  or brief page use kind `delivery` or `brief`.
 - **No Artifact tool**: give the HTML file's absolute path; it opens in any browser.
 
 ## 7. Write the log
@@ -116,4 +119,4 @@ clickable paths.
 1. Read the canvas: the Artifact tool's `read` action on its URL, or the local file.
 2. `python3 $B extract <html> > <scratch>/decisions.json`.
 3. Change statuses, add decisions or close open questions. Never delete a superseded decision.
-4. Rebuild, republish to the same URL (`url` from another session), and rewrite the log.
+4. Rebuild, republish to the same URL (`url` from another session), and rewrite the log. The URL is unchanged, so `wif canvas` needs no re-run unless the title changed.
