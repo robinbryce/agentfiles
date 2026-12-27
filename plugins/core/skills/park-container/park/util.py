@@ -41,7 +41,10 @@ REBUILDABLE_DIRS = frozenset({
     ".tox", ".nox", ".gradle", ".parcel-cache", ".svelte-kit", ".nuxt", ".wrangler", ".vercel",
     ".eggs", "cache", "typechain-types", ".terraform", "bower_components", ".pnpm-store",
     ".angular", "storybook-static", ".expo", ".serverless", ".nyc_output", "htmlcov",
+    "generated", "__generated__",
 })
+# Generated single files (framework stubs) that tools rewrite on the next build.
+REBUILDABLE_NAMES = frozenset({"next-env.d.ts"})
 REBUILDABLE_SUFFIXES = (".pyc", ".pyo", ".tsbuildinfo")
 JUNK_NAMES = frozenset({".DS_Store", "Thumbs.db"})
 
@@ -52,7 +55,7 @@ def is_rebuildable(rel: str) -> bool:
         return False
     if any(p in REBUILDABLE_DIRS for p in parts):
         return True
-    if parts[-1] in JUNK_NAMES or parts[-1].endswith(".egg-info"):
+    if parts[-1] in JUNK_NAMES or parts[-1] in REBUILDABLE_NAMES or parts[-1].endswith(".egg-info"):
         return True
     return parts[-1].endswith(REBUILDABLE_SUFFIXES)
 

@@ -130,7 +130,8 @@ class PureTests(ParkCase):
             self.assertTrue(is_denied(p), p)
         for p in ("README.md", "src/env.ts", "keys.md", "credentials.md", "docs/glass.md"):
             self.assertFalse(is_denied(p), p)
-        for p in ("node_modules/", "a/__pycache__/x.pyc", "dist/", ".DS_Store", "x.egg-info/"):
+        for p in ("node_modules/", "a/__pycache__/x.pyc", "dist/", ".DS_Store", "x.egg-info/",
+                  "apps/web/next-env.d.ts", "apps/web/src/flip/generated/", "src/__generated__/x.ts"):
             self.assertTrue(is_rebuildable(p), p)
         self.assertFalse(is_rebuildable("docs/plans/x/handoff.md"))
 
