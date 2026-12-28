@@ -1,7 +1,7 @@
 ---
 name: wif
-description: Work-in-flight tracker for Robin's many concurrent workstreams across herdr worktrees and Claude profiles (justgames, personal, forestrie, home). Answers "which stream am I in, what is this session for, what was the last prompt for, where does it sit in the stream, and what else is open" from an on-disk Ledger kept per account and scope. Use when Robin asks where things stand, what is in flight, what the current goal or next step is, to set a session goal, to note a followup / tangent / reminder mid-stream, to hand off or clear a session, to adopt or park a worktree, or runs it under /loop as a tick. Also use when a session starts in a herdr container and the goal is unclear.
-argument-hint: "[status|start|mark|note|tangent|remind|scan|tick|handoff|adopt|install|where]"
+description: Work-in-flight tracker for Robin's many concurrent workstreams across herdr worktrees and Claude profiles (justgames, personal, forestrie, home). Answers "which stream am I in, what is this session for, what was the last prompt for, where does it sit in the stream, and what else is open" from an on-disk Ledger kept per account and scope. Use when Robin asks where things stand, what is in flight, what the current goal or next step is, to set a session goal, to note a followup / tangent / reminder mid-stream, to hand off or clear a session, to adopt a worktree, to register a canvas (Artifact page) on the stream, to restore a parked stream (`/core:park-container` parks, `/core:unpark-container` recovers; only Robin parks), or runs it under /loop as a tick. Also use when a session starts in a herdr container and the goal is unclear.
+argument-hint: "[status|start|mark|note|tangent|remind|scan|tick|handoff|adopt|canvas|restore|install|where]"
 allowed-tools: Bash(wif *) Bash(*/skills/wif/scripts/wif *) Bash(git *) Bash(gh pr *) Bash(ls *) Bash(cat *) Read Grep Glob
 ---
 
@@ -18,6 +18,8 @@ allowed-tools: Bash(wif *) Bash(*/skills/wif/scripts/wif *) Bash(git *) Bash(gh 
 /core:wif tick                     loop body: scan, print only what changed, check rotation
 /core:wif handoff                  land the plane: fold session → stream, write kickoff, advise /clear
 /core:wif adopt <task> [-s parked] create a stream for an untracked container
+/core:wif canvas <kind> <url> ["title"]   register a canvas on the stream (same URL updates); --list [--json]
+/core:wif restore <snapshot.md> [--force]  install a parked stream file (used by /core:unpark-container)
 /core:wif where                    what account/scope/stream this directory resolves to
 /core:wif install [--apply]        merge hooks + statusline into every profile's settings.json
 ```

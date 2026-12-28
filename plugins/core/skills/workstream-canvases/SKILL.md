@@ -61,7 +61,7 @@ Once per workstream, normally from its coordination session.
    python3 $C page --title "<workstream> Horizon" --out <sources>/horizon/<slug>-horizon.html
    ```
 
-   Publish it as a private Artifact with `icon: "compass"`, a one-sentence `description`, and the `capabilities` the command prints. This is a new page, so follow the Artifact tool's rules for one; the template already meets the page contract. A page with a database gets no automatic thumbnail: say once that Robin can set one from the Share menu.
+   Publish it as a private Artifact with `icon: "compass"`, a one-sentence `description`, and the `capabilities` the command prints. This is a new page, so follow the Artifact tool's rules for one; the template already meets the page contract. A page with a database gets no automatic thumbnail: say once that Robin can set one from the Share menu. Then register it on the stream: `wif canvas horizon <url> "<workstream> Horizon"` (hand-made `delivery` and `brief` pages use those kinds).
 3. **Create its metadata.**
 
    ```bash

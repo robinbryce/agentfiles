@@ -15,7 +15,7 @@ wif · <account> @ <scope> · scanned 3m ago [· PRs cached/none]
 due:                                   (only when a reminder is due)
   ! <stream>: <text>
 streams (N):
-  id   status   age   next   flags      (active, blocked, landed, parked; closed hidden)
+  id   status   age   next   flags      (active, blocked, landed, parked; closed hidden; parked = torn down by /core:park-container)
   … N more (wif show --all)            (when the budget cuts the table)
   (backing missing: a, b)              (streams whose container/checkout is gone)
 candidates (N):                         (tangents awaiting promotion)

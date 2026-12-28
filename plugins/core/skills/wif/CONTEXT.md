@@ -35,10 +35,11 @@ the Ledger and exactly one Status.
 _Avoid_: ticket, branch, workspace (each of those is a Backing of a Stream, not the Stream)
 
 **Status**:
-Where a Stream is in its life: *active* (being worked), *parked* (deliberately
-paused by Robin), *blocked* (waiting on something external), *landed*
+Where a Stream is in its life: *active* (being worked), *parked* (torn
+down into the parking lot by `/core:park-container`, recoverable by
+`/core:unpark-container`; its Backing is a `park:` record, not a container), *blocked* (waiting on something external), *landed*
 (delivered; awaiting closeout), *closed* (its Backing is gone or retired).
-Only Robin parks; tooling may propose landed, never set it.
+Only Robin parks (he invokes the command); tooling may propose landed, never set it.
 _Avoid_: state, phase, done, complete
 
 **Container**:
