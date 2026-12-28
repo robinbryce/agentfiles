@@ -1,6 +1,6 @@
 # park — design record
 
-Status: v1 built (2026-12-27). Glossary: [CONTEXT.md](./CONTEXT.md).
+Status: v1 built (2026-12-27); D-19 external docs added (2026-12-28). Glossary: [CONTEXT.md](./CONTEXT.md).
 The design was settled in a grilling session; ids (`D-n` decisions, `A-n`
 working assumptions) are the ones code comments cite. Profile-specific
 values live in code (`park/profile.py`) and the overlays in `references/`.
@@ -40,6 +40,7 @@ repo; everything else is discarded and re-created on demand.
 | D-14, D-17, D-18 | Live agents | interrupt (Esc), ask each for a handoff file in `<container>/.park/`, wait, close the pane; stop naming any blocked or silent agent | killing agents; letting them write the shared stream |
 | D-15 | Drift on unpark | PR merged: recreate from the default branch and flag; PR closed with branch gone: `refs/pull/<n>/head`; default advanced: report, never rebase | auto-rebase; refuse |
 | D-16 | Acceptance | fixture suite (temp repos, bare origins, fake gh/herdr/wif/gitleaks) plus real trial parks | manual testing only |
+| D-19 | Docs outside the container | `record` copies referenced local-only docs to `external/<scope-relative path>` (`~/...`, `_root/...` otherwise), following one more level; pushed docs get a permalink; unpark restores when absent, never overwrites; `park attach` adds more later | listing paths only (lost on teardown); copying pushed docs too |
 
 ## Routine defaults (changeable)
 
@@ -108,6 +109,50 @@ repo; everything else is discarded and re-created on demand.
   copied back without overwriting. A marker `<container>/.park/unpark.json`
   makes a partial unpark re-runnable and is removed at the end. It starts no
   agents (A-25).
+- **External docs** (D-19). After writing `stream.md`, `record` scans the
+  stream (frontmatter and body) and the resume doc for absolute and `~/` paths
+  under `$HOME` or the scope root. It also reads markdown link targets (`](x)`)
+  in `handoffs/*` and `container/*` (relative ones resolve against the
+  original container location) and in `repos/<dir>/**/*.md` (against the
+  original repo location). `#anchor`, `?query`, `:line[:col]`, `:L1-L2`,
+  trailing punctuation and URLs are dropped; globs and `<placeholder>` paths
+  are ignored. Silently out of scope: the container, the parking lot,
+  `$CLAUDE_CONFIG_DIR/wif/` and `sessions/`, `.git/`, and directories that hold
+  the container or the context repo. Auto-memory files are in scope. Skipped
+  and reported: deny-listed (a warning), rebuildable, binary (NUL in the
+  first 8 KB), over 1 MB, directories of more than 200 files or that are a git
+  checkout, and anything past 100 captured files.
+  - **Classification.** No repo, untracked, ignored, modified, or last commit
+    on no remote-tracking ref: copied. Otherwise pushed: a
+    `https://github.com/<owner>/<repo>/blob/<sha>/<path>` permalink, or
+    `<slug>@<sha>:<path>` off GitHub. There is no fetch, so the remote refs
+    are as of the last fetch.
+  - **Following.** Captured `.md`, `.txt`, `.rst`, `.adoc` and `.org` docs are
+    read for references one level further (two in all), cycle-safe by real
+    path. A referenced directory stands for its files.
+  - **Manifest and resume doc.** The manifest gains `external` (`original` in
+    `~/` form, `record_path`, `state`, `repo`, `sha256`) and `external_refs`
+    (`original`, `state`, `permalink`), merged by `original`, so a re-record
+    keeps what `attach` added. An unchanged sha256 is not rewritten.
+    `## Docs` keeps the model's lines and appends one auto line per doc.
+    When they would push `AGENTS.md` over 200 lines they go to
+    `external/INDEX.md`, and Docs links that file instead.
+  - **Scan and undo.** The record scan (deny-list, gitleaks) covers
+    `external/`. A hit undoes this run's copies and manifest change, and
+    nothing is committed.
+  - **`park attach <c> <path>... [--depth 1]`.** Works on `parking-lot/<c>`
+    or `archive/<c>` with or without the container. It pulls first, captures
+    the named paths and their references to `--depth` levels, refreshes the
+    Docs auto lines, scans, commits only that record path and pushes. A named
+    deny-listed path exits 4.
+  - **Unpark.** Each `external` entry goes back to its original path when
+    that path is absent. Present and identical: skipped. Present and
+    different: left, and both paths reported. A missing repo checkout: skipped,
+    so a later clone is not blocked by a stray directory. Nothing is ever
+    overwritten.
+  - **Inventory.** `external_docs` previews the same walk from the live stream,
+    the container-root docs, `.park/` handoffs and untracked `.md` files in the
+    worktrees. It copies nothing.
 - **The CLI never calls the issue tracker.** The model reads the issue (title,
   state) per the overlay and puts it in the resume doc, as wif does.
 - Tunables for tests: `PARK_SCOPE_ROOT`, `PARK_CONTEXT_REPO`, `PARK_HOSTNAME`,

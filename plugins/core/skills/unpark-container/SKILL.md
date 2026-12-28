@@ -21,8 +21,10 @@ Glossary and design: `../park-container/CONTEXT.md`, `../park-container/DESIGN.m
    `refs/pull/<n>/head`), adds extra worktrees and clones, restores the wif
    stream when this machine's Ledger lacks it, runs `herdr-task`, re-applies
    side-branch park commits as **uncommitted** changes, copies files back
-   (never overwriting), puts the resume prompt into the stream's `## Handoff`,
-   marks the record `unparked` and pushes. Re-running after a failure is safe.
+   (never overwriting), restores the record's external docs to their original
+   paths outside the container when those paths are absent, puts the resume
+   prompt into the stream's `## Handoff`, marks the record `unparked` and
+   pushes. Re-running after a failure is safe.
    - Exit 1 "already exists": the container directory is there and is not a
      partial unpark. Tell Robin; do not delete it.
 4. Relay from its output, in this order:
@@ -32,7 +34,11 @@ Glossary and design: `../park-container/CONTEXT.md`, `../park-container/DESIGN.m
      branch, and any `CONFLICT` re-applying a park commit;
    - canvases (kind, title, URL);
    - `.envrc` variable names to re-add (values were never kept) and stash
-     patches left in the record (`git apply` them by hand if wanted).
+     patches left in the record (`git apply` them by hand if wanted);
+   - the `-- External docs` report: what it restored, what it skipped (the
+     original is present and identical, or its repo checkout is missing), and
+     every `CONFLICT`. A conflict means the original changed since park: unpark
+     left it as it was, so give Robin both paths to compare. Never copy over it.
    Re-applied side-branch changes must not be pushed to an approved PR or a
    protected repo without Robin's OK.
 5. Tell Robin to start a session in the container with the profile launcher;
