@@ -14,7 +14,11 @@ HELP = """park <verb> [args]                          park and unpark herdr cont
                                             interrupt live agents, ask each for a handoff file, close their panes
   preserve [<c>] --decisions <json|-> [--yes] [--dry-run]
                                             commit/push/copy/discard per the decisions; writes manifest.json
-  record [<c>] --resume <md>                write the record's AGENTS.md + stream.md, scan, commit, push
+  record [<c>] --resume <md>                write the record's AGENTS.md + stream.md, capture referenced
+                                            local-only docs from outside the container (external/), scan,
+                                            commit, push
+  attach <c> <path>... [--depth 1]          capture more outside docs into an existing record (parked,
+                                            archived or after close): copy if local-only, else a permalink
   close [<c>] [--dry-run]                   closeout in park mode (dry run first; exit 6 if anything is kept)
   list [--all] [--json]                     parked records, oldest first (describe-parked)
   archive [--days 28] [--dry-run]           move records parked more than N days ago to archive/
@@ -111,6 +115,17 @@ def main(argv: list[str] | None = None) -> int:
                 raise ParkError("record needs --resume <md>")
             c, _ = profile.resolve_container(p, pos[0] if pos else None)
             return record.run(p, c, o["--resume"])
+        if cmd == "attach":
+            from . import external
+            pos, o = _opts(argv, {"--depth": True})
+            if len(pos) < 2:
+                raise ParkError("attach needs a container name and at least one path")
+            c, _ = profile.resolve_container(p, pos[0])
+            try:
+                depth = int(o.get("--depth", 1))
+            except ValueError:
+                raise ParkError("--depth needs a whole number")
+            return external.attach(p, c, pos[1:], depth)
         if cmd == "close":
             from . import close
             pos, o = _opts(argv, {"--dry-run": False})

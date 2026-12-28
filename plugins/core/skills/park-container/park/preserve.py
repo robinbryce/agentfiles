@@ -312,7 +312,7 @@ def reset_old_record(record: Path) -> None:
     fm, _ = split_frontmatter((record / "AGENTS.md").read_text(encoding="utf-8")) if (record / "AGENTS.md").is_file() else ({}, "")
     if fm.get("status") != "unparked":
         return
-    for name in ("container", "repos", "handoffs", "manifest.json", "stream.md"):
+    for name in ("container", "repos", "handoffs", "external", "manifest.json", "stream.md"):
         if (record / name).exists():
             remove(record / name)
 
@@ -362,10 +362,14 @@ def manifest_for(prof: Profile, plan: dict, record: Path, prev: dict | None, sta
     canv = list(plan["canvases"])
     urls = {c["url"] for c in canv}
     canv += [c for c in (prev or {}).get("canvases", []) if c.get("url") not in urls]
-    return {"version": 1, "container": plan["container"], "profile": prof.name, "scope_root": str(prof.scope_root),
-            "issue": plan["issue"], "parked_at": (prev or {}).get("parked_at", "") if state == "recorded" else "",
-            "repos": repos, "envrc_vars": env_vars, "stashes": stashes, "canvases": canv, "restore_files": restore,
-            "discarded": discarded, "state": state}
+    m = {"version": 1, "container": plan["container"], "profile": prof.name, "scope_root": str(prof.scope_root),
+         "issue": plan["issue"], "parked_at": (prev or {}).get("parked_at", "") if state == "recorded" else "",
+         "repos": repos, "envrc_vars": env_vars, "stashes": stashes, "canvases": canv, "restore_files": restore,
+         "discarded": discarded, "state": state}
+    for k in ("external", "external_refs"):             # D-19: written by record / attach; a re-run keeps them
+        if (prev or {}).get(k):
+            m[k] = prev[k]
+    return m
 
 
 def head_park_commit(d: Path, c: str) -> bool:
@@ -431,7 +435,7 @@ def run(prof: Profile, c: str, cdir: Path, decisions: str | None, yes: bool, dry
     repo_dirs, _ = inv_mod.discover(cdir)
     fetch_all(repo_dirs)
     dec = load_decisions(decisions)
-    inv = inv_mod.inventory(prof, c, cdir, with_prs=True, with_agents=False)
+    inv = inv_mod.inventory(prof, c, cdir, with_prs=True, with_agents=False, with_external=False)
     plan = build_plan(prof, c, inv, dec)
     out(render_plan(plan))
     if plan["blockers"]:

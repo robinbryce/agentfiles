@@ -27,8 +27,8 @@ _Avoid_: notes repo, archive repo
 `parking-lot/<container>/`: everything park keeps that has no other home. The
 resume doc `AGENTS.md`, its machine-readable twin `manifest.json`, the wif
 stream snapshot `stream.md`, mirrored root files under `container/`, in-doubt
-files and stash patches under `repos/<dir>/`, and agent handoffs under
-`handoffs/`. Forgetting one is `git rm -r`.
+files and stash patches under `repos/<dir>/`, agent handoffs under
+`handoffs/`, and External docs under `external/`. Forgetting one is `git rm -r`.
 _Avoid_: snapshot, backup
 
 **Resume doc**:
@@ -52,6 +52,16 @@ side commit as uncommitted changes.
 The JSON the model writes after inventory: per file `commit`, `copy` or
 `discard`, plus canvases and commit-body context. Anything it leaves out gets
 the default (dirty tracked: commit; untracked or ignored in doubt: copy).
+
+**External doc**:
+A file outside the Container that the wif stream, the resume doc, an agent
+handoff or a captured container doc references, by absolute or `~/` path or
+markdown link. If it exists only on this machine, park copies it into the
+record's `external/`: no repo, untracked or ignored, modified, or committed but
+not pushed. If its last commit is on a remote ref, the record keeps a
+permalink instead. Unpark copies it back only when the original path is
+absent. `park attach` adds more to an existing record.
+_Avoid_: outside file, sibling doc
 
 **Discard**:
 A file park deletes without keeping it anywhere. Every discard is listed in

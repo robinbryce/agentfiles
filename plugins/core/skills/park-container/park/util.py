@@ -16,6 +16,9 @@ MAX_COPY_DIR_FILES = 200              # an in-doubt directory with more files is
 # hold credentials by convention (wrangler .dev.vars, PKCS#12, ssh keys, .netrc).
 EXTRA_DENY_PREFIXES = (".dev.vars", "id_rsa", "id_ecdsa", "id_ed25519")
 EXTRA_DENY_SUFFIXES = (".p12", ".pfx")
+# Credential stores, denied at any depth (D-19: a referenced file there is never copied).
+DENY_DIRS = frozenset({".ssh", ".aws", ".gnupg", ".docker", ".kube", ".password-store"})
+DENY_NAMES = frozenset({".netrc", ".mcp.json"})
 
 
 def is_denied(rel: str) -> bool:
@@ -27,7 +30,7 @@ def is_denied(rel: str) -> bool:
         return True
     if base.endswith(".pem") or base.endswith(".key"):
         return True
-    if base.startswith(EXTRA_DENY_PREFIXES) or base.endswith(EXTRA_DENY_SUFFIXES) or base == ".netrc":
+    if base.startswith(EXTRA_DENY_PREFIXES) or base.endswith(EXTRA_DENY_SUFFIXES) or base in DENY_NAMES or any(p in DENY_DIRS for p in parts):
         return True
     if "creds" in parts:                              # creds/ at any depth
         return True

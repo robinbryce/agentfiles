@@ -112,6 +112,15 @@ root would itself be parked as a container document).
    `manifest.json`), snapshots the wif stream, scans, commits only the record
    path and pushes. Exit 5: the doc is over 200 lines or the prompt over 25;
    shorten and re-run. Exit 4: a secret in the record; fix the source and re-run.
+   - It also captures **external docs**: files outside the container that the
+     stream, `resume.md`, handoffs or container docs reference (absolute or
+     `~/` paths, markdown links) and that exist only on this machine. They are
+     copied to the record's `external/`; docs already pushed get a permalink.
+     It appends both to `## Docs` and prints what it captured, linked and
+     skipped (deny-listed, binary, over 1 MB, too many files). Relay the
+     skipped list to Robin. For anything else worth keeping, run
+     `park attach <container> <path>...`; it works after close too.
+     `inventory` lists the same docs early as `external_docs`.
 
 8. **Close.** `park close`. It runs the closeout dry run in park mode and stops
    with exit 6 if anything would be kept: show Robin the kept lines and stop
