@@ -117,16 +117,21 @@ repo; everything else is discarded and re-created on demand.
   original repo location). `#anchor`, `?query`, `:line[:col]`, `:L1-L2`,
   trailing punctuation and URLs are dropped; globs and `<placeholder>` paths
   are ignored. Silently out of scope: the container, the parking lot,
-  `$CLAUDE_CONFIG_DIR/wif/` and `sessions/`, `.git/`, and directories that hold
-  the container or the context repo. Auto-memory files are in scope. Skipped
-  and reported: deny-listed (a warning), rebuildable, binary (NUL in the
+  everything under `$CLAUDE_CONFIG_DIR` except auto-memory notes
+  (`projects/<slug>/memory/*.md`, which are in scope), `~/.config`, `.git/`,
+  and directories that hold the container or the context repo. Skipped and
+  reported: deny-listed (a warning; this includes `.ssh`, `.aws`, `.gnupg`,
+  `.docker`, `.kube`, `.password-store` at any depth and `.mcp.json`),
+  rebuildable, binary (NUL in the
   first 8 KB), over 1 MB, directories of more than 200 files or that are a git
   checkout, and anything past 100 captured files.
   - **Classification.** No repo, untracked, ignored, modified, or last commit
     on no remote-tracking ref: copied. Otherwise pushed: a
     `https://github.com/<owner>/<repo>/blob/<sha>/<path>` permalink, or
-    `<slug>@<sha>:<path>` off GitHub. There is no fetch, so the remote refs
-    are as of the last fetch.
+    `<slug>@<sha>:<path>` off GitHub (slug from the raw `remote.origin.url`).
+    Each repo is fetched with `--prune` once before its refs are trusted, so a
+    branch deleted on the remote does not count; when origin cannot be
+    reached the doc is copied.
   - **Following.** Captured `.md`, `.txt`, `.rst`, `.adoc` and `.org` docs are
     read for references one level further (two in all), cycle-safe by real
     path. A referenced directory stands for its files.

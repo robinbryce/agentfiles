@@ -129,6 +129,10 @@ class Ctx:
             return "the wif Ledger (stream.md is its snapshot)"
         if self.cfg and _under_any(p, self.cfg / "sessions"):
             return "Claude session state"
+        if self.cfg and _under_any(p, self.cfg) and not _is_memory_note(p, self.cfg):
+            return "agent config dir (only auto-memory notes are captured)"
+        if _under_any(p, self.home / ".config"):
+            return "user config (~/.config) is never captured"
         for inner in (self.cdir, self.context_repo):
             if inner and _under_any(inner, p):
                 return "a directory that holds the container or the context repo"
@@ -151,6 +155,17 @@ class Ctx:
                     if under(a, b) and a != b:
                         return f"external/{prefix}{a.relative_to(b).as_posix()}"
         return "external/_root/" + str(Path(os.path.realpath(p))).lstrip("/")
+
+
+def _is_memory_note(p: Path, cfg: Path) -> bool:
+    """`<cfg>/projects/<slug>/memory/<name>.md`: the only agent-config files D-19 captures."""
+    for b in _forms(cfg):
+        for a in _forms(p):
+            if under(a, b):
+                parts = a.relative_to(b).parts
+                return (len(parts) == 4 and parts[0] == "projects" and parts[2] == "memory"
+                        and parts[3].endswith(".md"))
+    return False
 
 
 def context(prof: Profile, c: str) -> Ctx:
@@ -226,6 +241,7 @@ class Discovery:
         self.captured = 0
         self._top: dict[str, Path | None] = {}
         self._remote: dict[tuple[str, str], bool] = {}
+        self._fetched: dict[str, bool] = {}
 
     def text(self, text: str | None, base: Path | None, depth: int = 0) -> None:
         for p in refs(text or "", base, self.ctx.roots):
@@ -343,6 +359,10 @@ class Discovery:
         sha = (g("log", "-1", "--format=%H", "--", rel)[1] or "").strip()
         if not sha:
             return "local-only", "modified", None
+        if str(top) not in self._fetched:            # stale remote-tracking refs must not read as pushed
+            self._fetched[str(top)] = proc.git(top, "fetch", "--prune", "--quiet", "origin", timeout=120)[0] == 0
+        if not self._fetched[str(top)]:
+            return "local-only", f"committed {sha[:9]}; origin not reachable to confirm it is pushed", None
         k = (str(top), sha)
         if k not in self._remote:
             self._remote[k] = on_remote(top, sha)
@@ -352,7 +372,7 @@ class Discovery:
 
 
 def permalink(top: Path, sha: str, rel: str) -> str:
-    url = proc.git_ok(top, "remote", "get-url", "origin")
+    url = proc.git_ok(top, "config", "--get", "remote.origin.url")  # raw: insteadOf must not change the slug
     s = slug(url)
     if url and s and "github.com" in url:
         return f"https://github.com/{s}/blob/{sha}/{quote(rel)}"
@@ -640,7 +660,9 @@ def attach(prof: Profile, c: str, paths: list[str], depth: int, out=print) -> in
     msg = (f"park({c}): attach external docs" + (f" [{m['issue']}]" if m.get("issue") else "") + "\n\n"
            + "".join(f"- {n}\n" for n in names[:20]) + (f"- ... and {len(names) - 20} more\n" if len(names) > 20 else "")
            + f"\nParked-Container: {c}\n")
-    sha = ctxrepo.commit_paths(ctx_repo, [rel], msg)
+    from .record import CONVENTIONS                  # lazy: record imports this module
+    conv = ["parking-lot/AGENTS.md"] if ctxrepo.ensure_conventions(prof.parking_lot, CONVENTIONS) else []
+    sha = ctxrepo.commit_paths(ctx_repo, [rel] + conv, msg)
     st = ctxrepo.sync(ctx_repo)
     out(f"park: attach {'committed ' + sha[:9] if sha else 'changed nothing'} in {record}; {st}")
     return 0

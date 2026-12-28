@@ -20,6 +20,8 @@ MAX_PROMPT = 25          # the wif ## Handoff shape
 
 CONVENTIONS = """# Parking lot
 
+<!-- managed by park: rewritten when the park CLI's conventions change; delete this line to keep hand edits -->
+
 Containers torn down by `/core:park-container` and recoverable by
 `/core:unpark-container`. Written by the `park` CLI; edit records by hand only
 to correct them.
@@ -168,12 +170,7 @@ def run(prof: Profile, c: str, resume: str, out=print) -> int:
     if n > MAX_LINES:
         raise ParkError(f"the resume doc would be {n} lines; at most {MAX_LINES} (A-28). Shorten resume.md or move "
                         "detail into a file inside the record and link it.", TOO_LONG)
-    created_conv = False
-    conv = prof.parking_lot / "AGENTS.md"
-    if not conv.exists():
-        conv.parent.mkdir(parents=True, exist_ok=True)
-        conv.write_text(CONVENTIONS, encoding="utf-8")
-        created_conv = True
+    created_conv = ctxrepo.ensure_conventions(prof.parking_lot, CONVENTIONS)
     sf = inv_mod.stream_file(prof, c)
     if sf:
         shutil.copy2(sf, record / "stream.md")

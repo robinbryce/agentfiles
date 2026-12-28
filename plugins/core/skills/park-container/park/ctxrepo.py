@@ -100,3 +100,20 @@ def is_pushed(ctx: Path, rel: str) -> tuple[bool, str]:
     if proc.git(ctx, "merge-base", "--is-ancestor", sha, f"refs/remotes/origin/{d}")[0] != 0:
         return False, f"{rel}'s last commit {sha[:9]} is not on origin/{d} (push it: re-run park record)"
     return True, f"on origin/{d}"
+
+
+CONVENTIONS_MARKER = "<!-- managed by park"
+
+
+def ensure_conventions(lot: Path, text: str) -> bool:
+    """Write parking-lot/AGENTS.md when missing, or rewrite it when it still
+    carries the park marker and differs; a file without the marker is Robin's
+    and is left alone. True when written (the caller commits it)."""
+    conv = lot / "AGENTS.md"
+    if conv.exists():
+        cur = conv.read_text(encoding="utf-8", errors="replace")
+        if CONVENTIONS_MARKER not in cur or cur == text:
+            return False
+    conv.parent.mkdir(parents=True, exist_ok=True)
+    conv.write_text(text, encoding="utf-8")
+    return True

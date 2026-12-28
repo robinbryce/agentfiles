@@ -129,7 +129,9 @@ class RecordExternalTests(ExternalMixin, ParkCase):
 
     def test_tracked_and_pushed_file_gets_a_permalink_only(self):
         sib = self.sibling(files={"README.md": "r\n", "docs/pushed.md": "pushed\n"})
+        bare = self.git(sib, "config", "--get", "remote.origin.url")
         self.git(sib, "remote", "set-url", "origin", "git@github.com:org/sibling-docs.git")
+        self.git(sib, "config", f"url.{bare}.insteadOf", "git@github.com:org/sibling-docs.git")   # fetch stays local
         commit = self.git(sib, "log", "-1", "--format=%H", "--", "docs/pushed.md")
         doc = sib / "docs" / "pushed.md"
         self.ext_stream(body=f"plan: {doc}\n")
@@ -278,6 +280,82 @@ class RecordExternalTests(ExternalMixin, ParkCase):
         self.assertFalse((self.record(C) / "external/~/leak.md").exists())      # the copy is undone
         self.assertNotIn("external", self.manifest(C))
         self.assertEqual(self.git(self.ctx, "log", "--oneline").count("\n"), 0)
+
+
+class ExternalSafetyTests(ExternalMixin, ParkCase):
+    def test_branch_deleted_on_origin_is_not_trusted_as_pushed(self):
+        sib = self.sibling()
+        bare = self.git(sib, "config", "--get", "remote.origin.url")
+        self.git(sib, "checkout", "-q", "-b", "topic")
+        doc = self.put(sib / "docs" / "topic.md", "topic notes\n")
+        self.git(sib, "add", "docs/topic.md")
+        self.git(sib, "commit", "-q", "-m", "topic doc")
+        self.git(sib, "push", "-q", "origin", "topic")
+        self.git(bare, "branch", "-D", "topic")            # deleted on origin; origin/topic still local
+        self.ext_stream(body=f"see {doc}\n")
+        self.preserved()
+        self.record_ok()
+        e = self.ext()
+        key = next(k for k in e if k.endswith("docs/topic.md"))
+        self.assertEqual(e[key]["state"], "local-only")
+        self.assertTrue((self.record(C) / e[key]["record_path"]).is_file())
+
+    def test_unreachable_origin_means_copy(self):
+        sib = self.sibling(files={"README.md": "r\n", "docs/pushed.md": "pushed\n"})
+        self.git(sib, "remote", "set-url", "origin", str(self.base / "no-such-origin.git"))
+        doc = sib / "docs" / "pushed.md"
+        self.ext_stream(body=f"plan: {doc}\n")
+        self.preserved()
+        out = self.record_ok()
+        e = self.ext()
+        key = next(k for k in e if k.endswith("docs/pushed.md"))
+        self.assertEqual(e[key]["state"], "local-only")
+        self.assertIn("origin not reachable", out)
+
+    def test_agent_config_dir_only_yields_memory_notes(self):
+        note = self.put(self.cfg / "projects" / "-x" / "memory" / "topic.md", "memory note\n")
+        settings = self.put(self.cfg / "settings.json", '{"env": {"TOKEN": "x"}}\n')
+        user_cfg = self.put(self.home / ".config" / "tool" / "notes.md", "user config\n")
+        self.ext_stream(body=f"bridge: {note}\nsee {settings} and {user_cfg}\n")
+        self.preserved()
+        self.record_ok()
+        e = self.ext()
+        self.assertIn("~/.claude-justgames/projects/-x/memory/topic.md", e)
+        self.assertFalse(any("settings.json" in k or ".config" in k for k in e), e)
+        self.assertFalse((self.record(C) / "external/~/.claude-justgames/settings.json").exists())
+
+    def test_credential_stores_and_mcp_json_are_never_copied(self):
+        ssh = self.put(self.home / ".ssh" / "config", "Host x\n")
+        mcp = self.put(self.home / "proj" / ".mcp.json", '{"headers": {}}\n')
+        self.ext_stream(body=f"see {ssh} and {mcp}\n")
+        self.preserved()
+        out = self.record_ok()
+        self.assertFalse(any(".ssh" in k or ".mcp.json" in k for k in self.ext()))
+        self.assertFalse((self.record(C) / "external").exists() and
+                         any(".ssh" in str(x) or ".mcp.json" in str(x) for x in (self.record(C) / "external").rglob("*")))
+        self.assertIn("deny-listed", out)
+
+    def test_conventions_rewritten_only_when_marked(self):
+        self.ext_stream()
+        self.preserved()
+        self.record_ok()
+        conv = self.ctx / "parking-lot" / "AGENTS.md"
+        current = conv.read_text()
+        self.assertIn("<!-- managed by park", current)
+        conv.write_text("# Parking lot\n\n<!-- managed by park: old -->\nold text\n")
+        self.git(self.ctx, "commit", "-q", "-am", "old conventions")
+        self.git(self.ctx, "push", "-q", "origin", "HEAD:main")
+        extra = self.put(self.home / "later" / "a.md")
+        rc, out, err = self.park("attach", C, str(extra))
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(conv.read_text(), current)          # refreshed and committed with the record
+        self.only_record_committed(conventions=True)
+        conv.write_text("# My own parking notes\n")         # no marker: Robin's file, left alone
+        self.git(self.ctx, "commit", "-q", "-am", "hand-written")
+        self.git(self.ctx, "push", "-q", "origin", "HEAD:main")
+        rc, out, err = self.park("attach", C, str(self.put(self.home / "later" / "b.md")))
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(conv.read_text(), "# My own parking notes\n")
 
 
 class InventoryExternalTests(ExternalMixin, ParkCase):
