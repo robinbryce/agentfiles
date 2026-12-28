@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+"""park — park and unpark herdr containers. Entry point; the code lives in ../park/ (stdlib only)."""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+from park.cli import main  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(main())
