@@ -9,7 +9,7 @@ from .proc import ParkError
 from .util import atomic_write
 
 MANIFEST_KEYS = ("version", "container", "profile", "scope_root", "issue", "parked_at", "repos", "envrc_vars",
-                 "stashes", "canvases", "restore_files")
+                 "stashes", "canvases", "restore_files", "external", "external_refs")
 
 
 def load_manifest(record: Path) -> dict | None:

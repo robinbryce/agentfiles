@@ -1,13 +1,13 @@
 """`park unpark <c>`: re-create a parked container from its record (D-6, D-15,
-A-4, A-7, A-8, A-13, A-25, A-27). Reads manifest.json only, never markdown
-tables. Starts no agents. A marker (<container>/.park/unpark.json) makes a
+A-4, A-7, A-8, A-13, A-25, A-27) and restore its external docs (D-19). Reads
+manifest.json only, never markdown tables. Starts no agents. A marker (<container>/.park/unpark.json) makes a
 partial unpark re-runnable; it is removed when the unpark completes."""
 from __future__ import annotations
 import json
 import shutil
 from pathlib import Path
 
-from . import ctxrepo, inventory as inv_mod, proc
+from . import ctxrepo, external, inventory as inv_mod, proc
 from .profile import Profile, ensure_context_repo
 from .proc import ParkError
 from .util import atomic_write, iso, now, render_frontmatter, sections, split_frontmatter
@@ -212,6 +212,20 @@ def restore_files(record: Path, cdir: Path, m: dict, report: dict) -> list[str]:
     return skipped
 
 
+def report_external(rep: dict[str, list[str]], out, dry: bool = False) -> None:
+    """D-19: external docs copied back to their original paths (never overwritten)."""
+    if not any(rep.values()):
+        return
+    out(f"\n-- External docs ({'would restore' if dry else 'restored'} {len(rep['restored'])}, "
+        f"skipped {len(rep['skipped'])}, conflicts {len(rep['conflict'])})")
+    for x in rep["restored"]:
+        out(f"- {'would restore' if dry else 'restored'} {x}")
+    for x in rep["skipped"]:
+        out(f"- skipped {x}")
+    for x in rep["conflict"]:
+        out(f"- CONFLICT {x}")
+
+
 def mark_unparked(record: Path) -> None:
     p = record / "AGENTS.md"
     fm, body = split_frontmatter(p.read_text(encoding="utf-8"))
@@ -255,6 +269,7 @@ def run(prof: Profile, c: str, dry_run: bool, out=print) -> int:
             out(f"- {d}: " + "; ".join(notes))
         out(f"would run: herdr-task --root {prof.scope_root} {c} {' '.join(repos)}" if repos else
             "would not run herdr-task (no primary worktree)")
+        report_external(external.restore(record, m, True), out, dry=True)
         return 0
     if archived:
         proc.git_out(ctx, "mv", f"parking-lot/archive/{c}", f"parking-lot/{c}")
@@ -283,6 +298,7 @@ def run(prof: Profile, c: str, dry_run: bool, out=print) -> int:
 
     reapply_side_commits(cdir, m, marker, report, save)
     skipped = restore_files(record, cdir, m, report)
+    ext = external.restore(record, m, False)
 
     prompt = secs.get("Resume prompt", "").strip("\n")
     pfile = cdir / ".park" / "resume-prompt.md"
@@ -312,6 +328,7 @@ def run(prof: Profile, c: str, dry_run: bool, out=print) -> int:
         out(f"- {d}: " + ("; ".join(notes) or "restored"))
     if skipped:
         out("- files not restored: " + "; ".join(skipped))
+    report_external(ext, out)
     if m.get("canvases"):
         out("\n-- Canvases")
         for cv in m["canvases"]:

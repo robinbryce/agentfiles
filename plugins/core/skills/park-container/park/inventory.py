@@ -2,7 +2,8 @@
 
 Repos (kind, branch, head, dirty, untracked, ignored split rebuildable /
 in-doubt, stashes, PR, push target), root entries classified, hand-edited
-.envrc variable names, live agents, harvested canvases, deny-listed paths.
+.envrc variable names, live agents, harvested canvases, deny-listed paths,
+and the external docs record would capture (D-19).
 Nothing here writes; preserve builds its plan from these facts."""
 from __future__ import annotations
 import json
@@ -371,7 +372,8 @@ def stream_issue(text: str | None) -> str | None:
     return (m.group(1).strip() or None) if m else None
 
 
-def inventory(prof: Profile, c: str, cdir: Path, with_prs: bool = True, with_agents: bool = True) -> dict:
+def inventory(prof: Profile, c: str, cdir: Path, with_prs: bool = True, with_agents: bool = True,
+              with_external: bool = True) -> dict:
     repo_dirs, other = discover(cdir)
     sf = stream_file(prof, c)
     stream_text = sf.read_text(encoding="utf-8", errors="replace") if sf else None
@@ -391,10 +393,18 @@ def inventory(prof: Profile, c: str, cdir: Path, with_prs: bool = True, with_age
     canv = canvases.harvest(c, cdir, prof.scope_root, stream_text, issue, Path(cfg) if cfg else None)
     deny = [f"{f['dir']}/{p}" for f in facts for p in f["deny_listed"]]
     deny += [e["name"] for e in root if e["class"] == "denied"] + [p for e in root for p in e["denied"]]
+    ext, ext_err = [], None
+    if with_external:                                   # D-19 preview: what record would capture; nothing copied
+        from . import external
+        try:
+            ext = external.preview(prof, c, cdir, sf, root, facts)
+        except (ParkError, OSError) as e:
+            ext_err = str(e)
     return {"container": c, "dir": str(cdir), "profile": prof.name, "scope_root": str(prof.scope_root),
             "issue": issue, "stream": {"path": str(sf), "status": _fm(stream_text, "status")} if sf else None,
             "repos": facts, "root_entries": root, "envrc_vars": env_vars,
-            "live_agents": live or [], "agents_error": agents_err, "canvases": canv, "deny_listed": deny}
+            "live_agents": live or [], "agents_error": agents_err, "canvases": canv, "deny_listed": deny,
+            "external_docs": ext, "external_docs_error": ext_err}
 
 
 def _fm(text: str | None, key: str) -> str | None:
@@ -439,4 +449,8 @@ def render_text(inv: dict) -> str:
         L.append(f"  canvas {cv['kind']} | {cv['title']} | {cv['url']}  [{cv['source']}]")
     if inv["deny_listed"]:
         L.append("  deny-listed (never committed or copied): " + ", ".join(inv["deny_listed"]))
+    for x in inv.get("external_docs") or []:
+        L.append(f"  external doc {x['state']}: {x['path']}" + (f" ({x['reason']})" if x.get("reason") else ""))
+    if inv.get("external_docs_error"):
+        L.append(f"  external docs: unknown ({inv['external_docs_error']})")
     return "\n".join(L)

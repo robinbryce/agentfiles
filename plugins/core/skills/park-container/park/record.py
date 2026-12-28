@@ -1,11 +1,13 @@
 """`park record`: write the parking record's AGENTS.md (spec 11.1, D-4), the
-wif stream snapshot and the parking-lot conventions file, scan, then commit
-only the record path and push (A-24). Exit 5 when the resume doc is too long."""
+wif stream snapshot and the parking-lot conventions file, capture referenced
+local-only docs from outside the container into external/ (D-19), scan, then
+commit only the record path and push (A-24). Exit 5 when the resume doc is too
+long."""
 from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from . import ctxrepo, inventory as inv_mod, scan
+from . import ctxrepo, external, inventory as inv_mod, scan
 from .profile import Profile, ensure_context_repo
 from .proc import ParkError, TOO_LONG, SECRET_HIT
 from .util import hostname, iso, now, render_frontmatter, sections, split_frontmatter
@@ -36,6 +38,10 @@ parking-lot/
     container/           files that sat directly in the container directory
     repos/<dir>/         in-doubt files at their repo-relative paths, stash-<n>.patch
     handoffs/            per-agent handoff files written at park time
+    external/            local-only docs from outside the container that the stream,
+                         resume doc, handoffs or container docs referenced: at their
+                         scope-root-relative path, ~/... under $HOME, _root/... otherwise
+                         (external/INDEX.md lists them when AGENTS.md has no room)
   archive/<container>/   records hidden by archive-parked
 ```
 
@@ -45,7 +51,12 @@ parking-lot/
   and unparked records.
 - Resume: `/core:unpark-container <container>` (CLI `park unpark <container>`). It
   re-creates the worktrees from `manifest.json`, restores files, and puts the
-  Resume prompt into the wif stream's `## Handoff`.
+  Resume prompt into the wif stream's `## Handoff`. It copies each `external/`
+  doc back to its original path when that path is absent; it never overwrites,
+  and reports any original that differs from the record copy.
+- Add docs to a record later, even after the container is gone:
+  `park attach <container> <path>...`. A doc already pushed is recorded as a
+  permalink instead of a copy.
 - Hide old records: `park archive` (`/core:archive-parked`) moves records parked
   more than 28 days ago to `archive/`. Unpark accepts archived records.
 - Forget a record completely: `git rm -r parking-lot/<container>` and commit.
@@ -103,7 +114,7 @@ def discarded_lines(m: dict) -> list[str]:
 
 
 def build(prof: Profile, c: str, m: dict, resume_fm: dict, secs: dict[str, str], handoff_files: list[str],
-          status: str, parked_at: str, unparked_at: str = "") -> str:
+          status: str, parked_at: str, unparked_at: str = "", docs_auto: list[str] | None = None) -> str:
     prs = ", ".join(f"{r['repo']}#{r['pr']['number']}" for r in m.get("repos", []) if r.get("pr"))
     fm = {"container": c, "profile": prof.name, "status": status, "parked_at": parked_at, "parked_on": hostname(),
           "unparked_at": unparked_at, "issue": m.get("issue") or resume_fm.get("issue") or "",
@@ -112,7 +123,7 @@ def build(prof: Profile, c: str, m: dict, resume_fm: dict, secs: dict[str, str],
         "Resume prompt": secs.get("Resume prompt", ""),
         "Worktrees": "\n".join(worktrees_table(m)),
         "Canvases": "\n".join(canvases_table(m)),
-        "Docs": secs.get("Docs", "") or "- none listed",
+        "Docs": external.docs_body(secs.get("Docs", ""), list(docs_auto or [])),
         "Locked decisions": secs.get("Locked decisions", "") or "- none recorded",
         "Remaining work": secs.get("Remaining work", "") or "- see `remaining` above",
         "Dead ends": secs.get("Dead ends", "") or "- none recorded",
@@ -163,25 +174,42 @@ def run(prof: Profile, c: str, resume: str, out=print) -> int:
         conv.parent.mkdir(parents=True, exist_ok=True)
         conv.write_text(CONVENTIONS, encoding="utf-8")
         created_conv = True
-    (record / "AGENTS.md").write_text(text, encoding="utf-8")
     sf = inv_mod.stream_file(prof, c)
     if sf:
         shutil.copy2(sf, record / "stream.md")
     else:
         out(f"park: note: no wif stream '{c}' in this profile's Ledger; stream.md not written")
-    m["parked_at"] = t
-    m["state"] = "recorded"
-    ctxrepo.save_manifest(record, m)
-    bad = scan.denied_under(record)
-    if bad:
-        raise ParkError("deny-listed files in the record: " + ", ".join(bad), SECRET_HIT)
-    scan.directory(record)
+
+    # D-19: docs outside the container that only this machine has
+    undo = external.Undo()
+    undo.keep(record / "manifest.json")
+    ectx = external.context(prof, c)
+    disc = external.Discovery(ectx, external.RECORD_DEPTH)
+    external.record_seeds(disc, record, rpath, prof.container_dir(c))
+    found = disc.run()
+    try:
+        status = external.capture(record, ectx, found, m, undo)
+        external.summary(ectx, found, status, out)
+        text = external.render_docs(record, m, lambda auto: build(prof, c, m, rfm, secs, handoffs, "parked", t,
+                                                                  docs_auto=auto), MAX_LINES, undo)
+        n = len(text.splitlines())
+        (record / "AGENTS.md").write_text(text, encoding="utf-8")
+        m["parked_at"] = t
+        m["state"] = "recorded"
+        ctxrepo.save_manifest(record, m)
+        bad = scan.denied_under(record)
+        if bad:
+            raise ParkError("deny-listed files in the record: " + ", ".join(bad), SECRET_HIT)
+        scan.directory(record)
+    except ParkError:
+        undo.undo()
+        raise
     paths = [f"parking-lot/{c}"] + (["parking-lot/AGENTS.md"] if created_conv else [])
     msg = (f"park({c}): parking record" + (f" [{m['issue']}]" if m.get("issue") else "") + "\n\n"
            f"Parked from {hostname()} at {t}.\nRepos: " + ", ".join(r["dir"] for r in m.get("repos", [])) + "\n\n"
            f"Parked-Container: {c}\n")
     sha = ctxrepo.commit_paths(ctx, paths, msg)
-    status = ctxrepo.sync(ctx)
-    out(f"park: record {'committed ' + sha[:9] if sha else 'unchanged'} at {record}/AGENTS.md ({n} lines); {status}")
-    out("park: next: `park close` (it runs the closeout dry run first)")
+    status_line = ctxrepo.sync(ctx)
+    out(f"park: record {'committed ' + sha[:9] if sha else 'unchanged'} at {record}/AGENTS.md ({n} lines); {status_line}")
+    out("park: next: `park close` (it runs the closeout dry run first); `park attach` adds any other doc worth keeping")
     return 0
